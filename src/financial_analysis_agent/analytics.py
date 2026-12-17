@@ -1,0 +1,197 @@
+"""Annual filing selection and financial metric calculations."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+from typing import Any
+
+
+FLOW_TAGS = {
+    "revenue": [
+        "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "Revenues",
+    ],
+    "net_income": ["NetIncomeLoss"],
+    "operating_cash_flow": ["NetCashProvidedByUsedInOperatingActivities"],
+}
+INSTANT_TAGS = {
+    "total_assets": ["Assets"],
+    "total_liabilities": ["Liabilities"],
+    "assets_current": ["AssetsCurrent"],
+    "liabilities_current": ["LiabilitiesCurrent"],
+}
+EQUITY_TAGS = [
+    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+    "StockholdersEquity",
+]
+
+
+def annual_filings(submissions: dict[str, Any], years: int, as_of_date: date) -> list[dict[str, Any]]:
+    """Return up to `years` latest original 10-Ks, one per report-period end."""
+    recent = submissions.get("filings", {}).get("recent", {})
+    filings: dict[str, dict[str, Any]] = {}
+    amended_periods: set[str] = set()
+    count = len(recent.get("form", []))
+    for i in range(count):
+        form = recent["form"][i]
+        filed = recent["filingDate"][i]
+        report_date = recent.get("reportDate", [""] * count)[i]
+        if form not in ("10-K", "10-K/A") or not report_date or filed > as_of_date.isoformat():
+            continue
+        if form == "10-K/A":
+            amended_periods.add(report_date)
+            continue
+        row = {
+            "form": form,
+            "filed": filed,
+            "report_date": report_date,
+            "accession": recent["accessionNumber"][i],
+            "primary_document": recent.get("primaryDocument", [""] * count)[i],
+            "fiscal_year": recent.get("fy", [None] * count)[i],
+            "fiscal_period": recent.get("fp", [""] * count)[i],
+        }
+        if row["fiscal_period"] not in ("FY", "", None):
+            continue
+        previous = filings.get(report_date)
+        if previous is None or row["filed"] > previous["filed"]:
+            filings[report_date] = row
+    for report_date, filing in filings.items():
+        filing["amendment_available"] = report_date in amended_periods
+    return sorted(filings.values(), key=lambda item: item["report_date"], reverse=True)[:years]
+
+
+def _facts_for_tag(companyfacts: dict[str, Any], tag: str) -> dict[str, Any] | None:
+    return companyfacts.get("facts", {}).get("us-gaap", {}).get(tag)
+
+
+def select_fact(
+    companyfacts: dict[str, Any],
+    tags: list[str],
+    filing: dict[str, Any],
+    *,
+    instant: bool,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Select a unique USD fact from the chosen 10-K and exact period end.
+
+    Ambiguous values are surfaced as warnings rather than silently summed.
+    """
+    for tag in tags:
+        concept = _facts_for_tag(companyfacts, tag)
+        if concept is None:
+            continue
+        candidates: list[dict[str, Any]] = []
+        for unit, rows in concept.get("units", {}).items():
+            if unit != "USD":
+                continue
+            for fact in rows:
+                if fact.get("accn") != filing["accession"]:
+                    continue
+                if fact.get("form") != filing["form"] or fact.get("end") != filing["report_date"]:
+                    continue
+                if instant:
+                    if fact.get("start"):
+                        continue
+                else:
+                    start = fact.get("start")
+                    if not start or fact.get("fp") != "FY":
+                        continue
+                    duration = (
+                        datetime.fromisoformat(fact["end"]).date()
+                        - datetime.fromisoformat(start).date()
+                    ).days
+                    if not 350 <= duration <= 380:
+                        continue
+                candidates.append({**fact, "tag": tag, "unit": unit})
+        if not candidates:
+            continue
+
+        unique_values = {candidate["val"] for candidate in candidates}
+        if len(unique_values) > 1:
+            return None, f"Ambiguous values for {tag} in filing {filing['accession']}"
+        candidates.sort(key=lambda row: row.get("filed", ""), reverse=True)
+        return candidates[0], None
+    return None, f"No matching annual fact for any of: {', '.join(tags)}"
+
+
+def analyze_filing(
+    companyfacts: dict[str, Any],
+    filing: dict[str, Any],
+    issuer: dict[str, str],
+) -> dict[str, Any]:
+    warnings: list[str] = []
+    if filing.get("amendment_available"):
+        warnings.append("A later 10-K/A exists for this period; amendment values are not applied in the MVP")
+    sources: dict[str, dict[str, Any]] = {}
+    values: dict[str, float | None] = {}
+
+    for metric, tags in FLOW_TAGS.items():
+        fact, warning = select_fact(companyfacts, tags, filing, instant=False)
+        values[metric] = float(fact["val"]) if fact else None
+        if fact:
+            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")}
+        if warning:
+            warnings.append(f"{metric}: {warning}")
+
+    liabilities_warning: str | None = None
+    for metric, tags in INSTANT_TAGS.items():
+        fact, warning = select_fact(companyfacts, tags, filing, instant=True)
+        values[metric] = float(fact["val"]) if fact else None
+        if fact:
+            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")}
+        if metric == "total_liabilities":
+            liabilities_warning = warning
+        if warning and metric != "total_liabilities":
+            warnings.append(f"{metric}: {warning}")
+
+    if values["total_liabilities"] is None:
+        if liabilities_warning and "Ambiguous" in liabilities_warning:
+            warnings.append(f"total_liabilities: {liabilities_warning}")
+        else:
+            equity, equity_warning = select_fact(companyfacts, EQUITY_TAGS, filing, instant=True)
+            if equity and values["total_assets"] is not None:
+                values["total_liabilities"] = values["total_assets"] - float(equity["val"])
+                sources["total_liabilities"] = {
+                    "calculation": "total_assets - equity",
+                    "equity_tag": equity["tag"],
+                    "equity_value": float(equity["val"]),
+                    "unit": equity["unit"],
+                    "end": equity.get("end"),
+                    "accn": equity.get("accn"),
+                }
+            else:
+                detail = f"; {equity_warning}" if equity_warning else ""
+                warnings.append(f"total_liabilities: direct liabilities and usable equity fallback unavailable{detail}")
+
+    revenue = values["revenue"]
+    net_income = values["net_income"]
+    assets = values["total_assets"]
+    liabilities = values["total_liabilities"]
+    current_assets = values["assets_current"]
+    current_liabilities = values["liabilities_current"]
+    values["net_profit_margin"] = net_income / revenue if revenue not in (None, 0) and net_income is not None else None
+    values["liabilities_to_assets"] = liabilities / assets if assets not in (None, 0) and liabilities is not None else None
+    values["current_ratio"] = current_assets / current_liabilities if current_liabilities not in (None, 0) and current_assets is not None else None
+
+    if values["current_ratio"] is None:
+        warnings.append("current_ratio: current assets or current liabilities unavailable")
+
+    accession_compact = filing["accession"].replace("-", "")
+    cik_compact = str(int(issuer["cik"]))
+    filing_url = (
+        f"https://www.sec.gov/Archives/edgar/data/{cik_compact}/"
+        f"{accession_compact}/{filing['primary_document']}"
+    )
+    return {
+        "ticker": issuer.get("ticker", ""),
+        "company": issuer.get("name", ""),
+        "cik": issuer["cik"],
+        "fiscal_year": filing.get("fiscal_year") or filing["report_date"][:4],
+        "period_end": filing["report_date"],
+        "form": filing["form"],
+        "filed_date": filing["filed"],
+        "accession": filing["accession"],
+        "filing_url": filing_url,
+        **values,
+        "fact_sources": sources,
+        "warnings": warnings,
+    }

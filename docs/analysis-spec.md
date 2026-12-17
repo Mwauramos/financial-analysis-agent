@@ -1,0 +1,78 @@
+# Financial Analysis Agent: analysis specification
+
+**Status:** initial MVP specification  
+**Purpose:** define comparable, traceable annual company analysis before implementing the Python engine.
+
+## Product scope
+
+The MVP accepts one or more public-company tickers or CIKs and compares their five most recent available annual filings. It uses the existing six-company finance dashboard as a reference set, but does not hard-code those companies as the only supported issuers.
+
+The first deliverable is a deterministic Python engine with a command-line interface. It retrieves facts, calculates metrics, reports missing or ambiguous data, and produces a machine-readable comparison plus a short Markdown report. A natural-language agent and marketplace packaging come after the engine has been validated. Agensi-specific packaging and commercial terms remain to be checked against its current requirements.
+
+## Source and filing policy
+
+- **Primary source:** SEC EDGAR Submissions and Company Facts APIs, resolved by CIK. Use submissions for filing metadata and accession numbers; use Company Facts for standard XBRL concepts.
+- **Reference source:** the six companies, Power BI measures, and known values from `finance-bi-dashboard`. Local SEC Financial Statement Data Sets may be used for reproducibility checks; they are not the new product’s only input.
+- **Filings:** include original annual `10-K` filings. Exclude `10-Q` values from annual metrics. `10-K/A` amendments are not applied automatically in the MVP; flag their existence for review. Retain filing form, accession number, filed date, report date, and source URL for each company-year.
+- **Periods:** select the five most recent fiscal years with an eligible 10-K available by the run’s `as_of_date`. Fiscal years follow each issuer’s own fiscal calendar; do not align them to calendar years. Keep fiscal year label and period-end date visible in outputs.
+- **Annual fact selection:** for flow measures, require an annual fact (`fp = FY`) whose start and end span a full fiscal year and whose end matches the filing’s report date. For balance-sheet measures, use an instant fact whose end matches that report date. Do not treat quarterly or year-to-date values as annual values.
+- **Amendments and restatements:** use the latest original `10-K` for each fiscal period as of the run date. Do not silently mix amendment values into the original filing. Later amendments and restated values are a future explicit selection option.
+- **Coverage:** Company Facts aggregates standard-taxonomy facts applicable to the filing entity; it does not include company-specific custom taxonomy facts. If a required concept is unavailable, return a missing value with a reason. Do not silently substitute an unreviewed custom tag.
+- **Access:** use a descriptive SEC-compliant `User-Agent`, cache responses, and follow SEC fair-access guidance.
+
+## Inputs
+
+- Required: one or more ticker symbols or CIKs.
+- Optional: fiscal-year range, `as_of_date`, and requested metrics.
+- Default period: five most recent eligible annual filings per company.
+- Default units: USD for monetary facts; preserve the source unit and report non-USD or incompatible units explicitly.
+- Never assume that the same fiscal-year label means the same period-end date across different companies.
+
+## Initial metrics
+
+Metric selection is issuer- and period-specific. Select one fact for a concept; never add alternative tags together. Keep the selected tag, unit, period, and source accession in the output.
+
+| Output name | Initial SEC concept(s) | Calculation and rule |
+| --- | --- | --- |
+| Revenue | `RevenueFromContractWithCustomerExcludingAssessedTax`; fallback `Revenues` | Use the first available concept in that order for that company-year. This preserves the dashboard’s known tag handling and prevents double counting when both are present. If neither is available, return missing and flag for concept-map review. |
+| Net income | `NetIncomeLoss` | Annual reported net income. |
+| Operating cash flow | `NetCashProvidedByUsedInOperatingActivities` | Annual net cash provided by / used in operating activities. |
+| Total assets | `Assets` | Instant value at fiscal year end. |
+| Total liabilities | `Liabilities`; fallback `Assets - equity` | For fallback, use equity including noncontrolling interest when present, otherwise `StockholdersEquity`. Both operands must be for the same issuer, accession, unit, and period end. |
+| Net profit margin | Revenue and net income | `Net income / Revenue`. Return missing if revenue is zero or unavailable. |
+| Liabilities to assets | Total liabilities and total assets | `Total liabilities / Total assets`. This is a broad balance-sheet leverage proxy, not a debt-only ratio. Do not label it “Debt to Assets.” |
+| Current ratio | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets / Current liabilities`. This is a new metric beyond the existing dashboard; include only when both annual facts are available and comparable. |
+
+Ratios are returned as decimals and formatted as percentages only for presentation. Monetary values are returned in the source unit with an explicit unit label. Missing facts remain null; they are never converted to zero.
+
+## Comparison and interpretation
+
+- Compare each metric by company and fiscal year, showing the period-end date.
+- Show company leaders metric by metric. Do not declare one universal “strongest” company unless the user selects the metrics and weights used to define that ranking.
+- Provide a five-year trend only when enough annual observations are available. Mark partial histories instead of filling gaps.
+- Flag cross-sector comparisons. The six-company reference set spans technology, retail, beverages, and food; margins and balance-sheet structure are not directly interchangeable across industries.
+- Any generated explanation must point to the underlying company-year values and filings. It must distinguish association and description from causal claims or investment advice.
+
+## Output and audit trail
+
+For each company-year, preserve:
+
+- ticker, company name, and CIK;
+- fiscal year and report-period end date;
+- filing form, accession, filed date, and filing link;
+- each selected SEC concept, value, unit, and fact period;
+- calculated metrics and explicit data-quality warnings.
+
+The first version produces a CSV/JSON comparison table and a Markdown summary. Charts and conversational responses consume these engine outputs; they do not recalculate financial facts independently.
+
+## Validation basis and known limits
+
+Use the six companies in `finance-bi-dashboard` as a regression reference for overlapping fiscal periods. Recalculate the source measures in Python and compare company-level values before comparing combined totals. Preserve the dashboard’s revenue fallback and liabilities derivation rules, while correcting the ratio label to “Liabilities to Assets.” The dashboard contains one latest filing per company, so it cannot by itself validate a complete five-year history.
+
+The SEC states that its financial statement data is derived from issuer-filed XBRL and may contain extraction errors; material values should retain links to the underlying filings for review. Company Facts coverage is limited to standard taxonomies, so the MVP must expose unsupported concepts rather than imply complete coverage.
+
+## Official references
+
+- [SEC EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces)
+- [SEC Financial Statement Data Sets and limitations](https://www.sec.gov/dera/data/financial-statement-data-sets.html)
+- [SEC access to EDGAR data](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data)
