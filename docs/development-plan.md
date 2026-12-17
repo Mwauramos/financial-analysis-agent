@@ -2,7 +2,7 @@
 
 **Purpose:** guide the existing repository from its current deterministic SEC analysis engine to a tested AI-assisted financial analysis product and, after its requirements are verified, a distributable Agensi-compatible skill.
 
-**Plan status:** the deterministic engine and Agensi skill are the primary deliverables; OpenAI chat is an optional extension. The dashboard fixture is checked in, production API preparation is complete, 41 local tests pass, and hosted CI is being updated for the optional dependency split. Public API deployment, license choice, and Agensi account submission remain owner-controlled release decisions.
+**Plan status:** the deterministic engine and Agensi skill are the primary deliverables; OpenAI chat is an optional extension. The dashboard fixture is checked in, production API preparation is complete, 41 local tests pass, and hosted CI passes on Python 3.10–3.14 without installing the OpenAI extra. Public API deployment, license choice, and Agensi account submission remain owner-controlled release decisions.
 
 ## Product outcome
 
@@ -240,6 +240,7 @@ This layer is optional. The core engine and Agensi skill install without the Ope
 - **2026-12-17:** separated core dependencies from the FastAPI and OpenAI extras. The SEC engine and Agensi skill can be installed without the OpenAI SDK or API key; the OpenAI extra has a clear opt-in install path. CI does not install the OpenAI extra or make model requests.
 - **2026-12-17:** verified the separation by building the package wheel and checking its metadata: OpenAI appears only under the `openai` extra, and FastAPI/uvicorn only under `api`. All 41 local tests passed; the Agensi ZIP was refreshed without bundling service or AI dependencies.
 - **2026-12-17:** the clean no-OpenAI CI environment exposed that current Starlette's test client needs `httpx2`. Added it as a test-only extra; a fresh environment installed `.[api,test]` without OpenAI and passed all 41 tests.
+- **2026-12-17:** GitHub Actions passed all 41 tests on Python 3.10–3.14 for commit `3f1aa77`, with the OpenAI extension excluded from CI dependencies.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
 - **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
 - **Open:** deploy the Render Blueprint only after the owner reviews the $7/month compute plan and supplies the SEC contact value in Render.
