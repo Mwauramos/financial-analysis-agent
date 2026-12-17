@@ -31,9 +31,15 @@ class AgensiPackageTests(unittest.TestCase):
 
     def test_listing_draft_has_example_and_known_limitations(self):
         listing = (ROOT / "agensi" / "listing-draft.md").read_text(encoding="utf-8")
+        self.assertIn("## Price\n\nFree", listing)
         self.assertIn("## See it in action", listing)
         self.assertIn("### Known limitations", listing)
         self.assertGreater(len(listing), 700)
+
+    def test_mit_scope_excludes_agensi_skill_materials(self):
+        license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        self.assertIn("MIT License", license_text)
+        self.assertIn("does not apply to the Agensi skill package", license_text)
 
 
 if __name__ == "__main__":

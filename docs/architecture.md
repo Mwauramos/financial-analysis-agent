@@ -24,6 +24,8 @@ The Python package retrieves annual SEC filings, selects facts by company, filin
 
 The skill contains `SKILL.md`, a small Python runner, and metric notes. It installs and calls the public Python engine, which retrieves data directly from SEC EDGAR and writes results locally. The skill does not need the user's OpenAI API key and does not call Agensi data tools. A compatible agent supplies any conversational interpretation; that agent's own model terms and costs are separate. The required SEC contact `User-Agent` is not an API key.
 
+The repository's MIT license covers the engine and automated tests. The Agensi skill source and listing material are excluded from that license and are intended for distribution under the marketplace's buyer terms.
+
 ## Layer 3: optional integrations
 
 - **OpenAI chat:** install the `openai` extra and set `OPENAI_API_KEY` only if using the separate Responses API chat client. Engine and skill use do not invoke it.

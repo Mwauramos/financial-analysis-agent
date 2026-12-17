@@ -4,6 +4,10 @@ A deterministic Python application for comparing public companies from annual SE
 
 The project is separate from [`finance-bi-dashboard`](https://github.com/Mwauramos/finance-bi-dashboard). That dashboard remains the reference for the initial metric definitions and six-company comparison.
 
+## License
+
+The MIT license applies to the Python engine under `src/financial_analysis_agent/` and its automated tests. Agensi skill files and listing materials are excluded and are intended to be distributed under the Agensi listing terms.
+
 See the [complete development plan](docs/development-plan.md) for current phase status, remaining work, acceptance checks, and milestone tracking.
 
 See [product architecture](docs/architecture.md) for the separation between the deterministic engine, Agensi skill, and optional integrations.

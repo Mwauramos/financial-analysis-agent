@@ -2,7 +2,7 @@
 
 **Purpose:** guide the existing repository from its current deterministic SEC analysis engine to a tested AI-assisted financial analysis product and, after its requirements are verified, a distributable Agensi-compatible skill.
 
-**Plan status:** the deterministic engine and Agensi skill are the primary deliverables; OpenAI chat is an optional extension. The dashboard fixture is checked in, production API preparation is complete, 41 local tests pass, and hosted CI passes on Python 3.10–3.14 without installing the OpenAI extra. Public API deployment, license choice, and Agensi account submission remain owner-controlled release decisions.
+**Plan status:** the deterministic engine and Agensi skill are the primary deliverables; OpenAI chat is an optional extension. The engine and tests are MIT-licensed; the Agensi skill files are excluded from that grant and the listing is prepared as free. The dashboard fixture is checked in, production API preparation is complete, and 42 local tests pass. Hosted CI last passed on Python 3.10–3.14 without installing the OpenAI extra; it must rerun after this license change. Agensi account submission and optional public API deployment remain owner-controlled release actions.
 
 ## Product outcome
 
@@ -19,7 +19,7 @@ The original baseline was commit `a21da36`; the current implementation includes 
 - CSV, row-level JSON, Markdown, versioned comparison JSON, Excel, PDF, and trend-chart outputs.
 - Public Python engine, company-family projections, and a local FastAPI service.
 - A Responses API agent with company, comparison, metric-family, and report tools, installed only through an optional dependency extra.
-- 41 offline tests. The suite and offline cached SEC regression for six companies and 36 company-year rows pass; the latest run reported zero validation findings.
+- 42 offline tests. The suite and offline cached SEC regression for six companies and 36 company-year rows pass; the latest run reported zero validation findings.
 
 The six-company run is a useful regression check, but it does not replace a checked-in, independently reviewed reference fixture. Gross profit was unavailable for two companies in that cached run; those missing facts must stay explicit rather than being guessed.
 
@@ -92,7 +92,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 3 — Expand automated testing and regression controls
 
-**Status: Complete.** 41 local tests cover the API-to-report path, authenticated public service mode, agent tool loop, validation edge cases, and deterministic SEC fact selection. An independent regression fixture is extracted from the separate dashboard PDF. The hosted CI matrix passes on Python 3.10–3.14.
+**Status: Complete.** 42 local tests cover the API-to-report path, authenticated public service mode, agent tool loop, validation edge cases, and deterministic SEC fact selection. An independent regression fixture is extracted from the separate dashboard PDF. The hosted CI matrix passed on Python 3.10–3.14 before the most recent license-only changes.
 
 ### Work
 
@@ -203,7 +203,7 @@ This layer is optional. The core engine and Agensi skill install without the Ope
 | Initial metric/validation/API expansion | Complete | Commit `a21da36`; 21 tests passed; six-company cached run produced 30 rows and zero validation findings |
 | Phase 1 complete | Complete | Growth/CAGR added; six-company, six-year cached run passed with zero findings |
 | Phase 2 complete | Complete | Identity, source, units, periods, amendments, and statement validation tested |
-| Phase 3 complete | Complete | 41 local tests; GitHub Actions passed on Python 3.10–3.14 |
+| Phase 3 complete | Complete | 42 local tests; hosted run is pending after license and listing updates |
 | Phase 4 complete | Complete | Versioned schema, XLSX, PDF, and four charts; synthetic API-to-export test passes |
 | Phase 5 complete | Public deployment prepared; not deployed | Production auth/rate limits tested; Render Blueprint targets Singapore and a paid $7/month instance |
 | Phase 6 complete | Complete for API connectivity; finance tool flow mocked | Live Responses call succeeded; analysis and comparison tool paths are covered by mocked tests |
@@ -211,9 +211,8 @@ This layer is optional. The core engine and Agensi skill install without the Ope
 
 ## Immediate next actions
 
-1. Confirm the recommended MIT license before I add it to the repository and rebuild the skill ZIP.
-2. Sign in to Agensi, review the prepared listing and ZIP, choose free or paid pricing, and submit it for platform approval.
-3. Connect the Render Blueprint and confirm the displayed monthly charge before creating the public API service.
+1. Sign in to Agensi, review the prepared free listing and ZIP, and submit it for platform approval.
+2. Create the Render service only if you later decide you need a hosted API; the prepared always-on plan costs about $7/month.
 
 ## Development log and open issues
 
@@ -241,6 +240,7 @@ This layer is optional. The core engine and Agensi skill install without the Ope
 - **2026-12-17:** verified the separation by building the package wheel and checking its metadata: OpenAI appears only under the `openai` extra, and FastAPI/uvicorn only under `api`. All 41 local tests passed; the Agensi ZIP was refreshed without bundling service or AI dependencies.
 - **2026-12-17:** the clean no-OpenAI CI environment exposed that current Starlette's test client needs `httpx2`. Added it as a test-only extra; a fresh environment installed `.[api,test]` without OpenAI and passed all 41 tests.
 - **2026-12-17:** GitHub Actions passed all 41 tests on Python 3.10–3.14 for commit `3f1aa77`, with the OpenAI extension excluded from CI dependencies.
+- **2026-12-17:** applied MIT to the Python engine and test suite; Agensi skill files are expressly excluded and remain intended for the platform's buyer license. The Agensi listing is prepared as free. The ZIP is refreshed and ready for owner review.
+- **2026-12-17:** all 42 local tests pass. The distributable wheel includes the scoped MIT license file; the Agensi ZIP remains limited to its skill instructions, runner, and metric reference.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
-- **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
 - **Open:** deploy the Render Blueprint only after the owner reviews the $7/month compute plan and supplies the SEC contact value in Render.
