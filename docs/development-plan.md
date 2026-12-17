@@ -239,6 +239,7 @@ This layer is optional. The core engine and Agensi skill install without the Ope
 - **2026-12-17:** added bearer-authentication, fail-closed configuration, request-cap, and rate-limit tests. All 39 local tests passed; GitHub Actions passed on Python 3.10–3.14 for commit `738fe0b`.
 - **2026-12-17:** separated core dependencies from the FastAPI and OpenAI extras. The SEC engine and Agensi skill can be installed without the OpenAI SDK or API key; the OpenAI extra has a clear opt-in install path. CI does not install the OpenAI extra or make model requests.
 - **2026-12-17:** verified the separation by building the package wheel and checking its metadata: OpenAI appears only under the `openai` extra, and FastAPI/uvicorn only under `api`. All 41 local tests passed; the Agensi ZIP was refreshed without bundling service or AI dependencies.
+- **2026-12-17:** the clean no-OpenAI CI environment exposed that current Starlette's test client needs `httpx2`. Added it as a test-only extra; a fresh environment installed `.[api,test]` without OpenAI and passed all 41 tests.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
 - **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
 - **Open:** deploy the Render Blueprint only after the owner reviews the $7/month compute plan and supplies the SEC contact value in Render.

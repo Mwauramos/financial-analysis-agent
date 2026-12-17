@@ -6,6 +6,8 @@ The project is separate from [`finance-bi-dashboard`](https://github.com/Mwauram
 
 See the [complete development plan](docs/development-plan.md) for current phase status, remaining work, acceptance checks, and milestone tracking.
 
+See [product architecture](docs/architecture.md) for the separation between the deterministic engine, Agensi skill, and optional integrations.
+
 The [financial metric reference](docs/metric-reference.md) documents formulas, SEC concept maps, period types, missing-data rules, and observed coverage in the six-company cached reference set. New metric calculations will follow this reference.
 
 ## Current scope
