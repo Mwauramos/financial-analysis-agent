@@ -34,6 +34,11 @@ def analyze_companies(
     for issuer in issuers:
         submissions, companyfacts = client.issuer(issuer["cik"], years, as_of_date.isoformat())
         issuer["name"] = submissions.get("name", issuer["name"])
+        submission_cik = submissions.get("cik")
+        companyfacts_cik = companyfacts.get("cik")
+        issuer["submission_cik"] = str(submission_cik).zfill(10) if submission_cik else None
+        issuer["companyfacts_cik"] = str(companyfacts_cik).zfill(10) if companyfacts_cik else None
+        issuer["submission_tickers"] = [str(value).upper() for value in (submissions.get("tickers") or [])]
         filings = annual_filings(submissions, years, as_of_date)
         issuer_rows = [analyze_filing(companyfacts, filing, issuer) for filing in filings]
         if len(filings) < years:
@@ -81,6 +86,7 @@ def _add_trend_metrics(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row["asset_growth_from_period_end"] = None
             row["operating_cash_flow_growth_from_period_end"] = None
             row["return_on_assets"] = None
+            row["return_on_assets_from_period_end"] = None
             row["return_on_equity"] = None
             row["return_on_equity_from_period_end"] = None
             try:
@@ -139,7 +145,22 @@ def _add_trend_metrics(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 old_assets, current_assets = previous.get("total_assets"), row.get("total_assets")
                 income = row.get("net_income")
                 if consecutive_years and old_assets is not None and current_assets is not None and income is not None and (old_assets + current_assets) > 0:
-                    row["return_on_assets"] = income / ((old_assets + current_assets) / 2)
+                    average_assets = (old_assets + current_assets) / 2
+                    row["return_on_assets"] = income / average_assets
+                    row["return_on_assets_from_period_end"] = previous.get("period_end")
+                    row.setdefault("fact_sources", {})["return_on_assets"] = {
+                        "calculation": "net_income / average(beginning_assets, ending_assets)",
+                        "beginning_assets": old_assets,
+                        "beginning_period_end": previous.get("period_end"),
+                        "beginning_accession": previous.get("accession"),
+                        "beginning_filing_url": previous.get("filing_url"),
+                        "ending_assets": current_assets,
+                        "ending_period_end": row.get("period_end"),
+                        "ending_accession": row.get("accession"),
+                        "ending_filing_url": row.get("filing_url"),
+                        "average_assets": average_assets,
+                        "unit": "USD",
+                    }
                 prior_equity = previous.get("total_equity")
                 current_equity = row.get("total_equity")
                 prior_source = (previous.get("fact_sources") or {}).get("total_equity") or {}

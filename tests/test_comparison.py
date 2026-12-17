@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from openpyxl import load_workbook
 from pathlib import Path
 
 from src.financial_analysis_agent.cli import _write_outputs
@@ -9,6 +10,7 @@ from src.financial_analysis_agent.comparison import build_comparison_summary
 
 def row(ticker, cik, fiscal_year, period_end, **metrics):
     return {
+        "schema_version": 1,
         "ticker": ticker, "company": f"{ticker} Corporation", "cik": cik,
         "fiscal_year": fiscal_year, "period_end": period_end,
         "filed_date": f"{int(fiscal_year) + 1}-02-01", "form": "10-K",
@@ -83,6 +85,15 @@ class StructuredOutputTests(unittest.TestCase):
             self.assertEqual(summary["metric_leaders"]["revenue"]["highest"]["ticker"], "ABC")
             self.assertIn("revenue", csv_text)
             self.assertIn("ABC Corporation", report_text)
+            self.assertEqual(row_json[0]["schema_version"], 1)
+            self.assertIn("total_assets", summary["metric_units"])
+            self.assertEqual(summary["validation"]["error_count"], 0)
+            self.assertEqual(summary["validation"]["findings_by_code"], {})
+            workbook = load_workbook(output_dir / "company_analysis.xlsx", read_only=True)
+            self.assertEqual(workbook.sheetnames, ["Latest metrics", "Company-year history", "Sources and checks", "Metric units"])
+            workbook.close()
+            self.assertTrue((output_dir / "company_analysis.pdf").stat().st_size > 0)
+            self.assertEqual(len(list((output_dir / "charts").glob("*.png"))), 4)
 
 
 if __name__ == "__main__":

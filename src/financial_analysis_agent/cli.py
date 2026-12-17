@@ -11,6 +11,7 @@ from typing import Any
 
 from .api import analyze_companies
 from .comparison import build_comparison_summary
+from .reporting import write_charts, write_excel, write_pdf
 
 
 def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
@@ -23,7 +24,8 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
     summary_path.write_text(json.dumps(build_comparison_summary(rows), indent=2), encoding="utf-8")
 
     columns = [
-        "ticker", "company", "cik", "fiscal_year", "period_end", "form", "filed_date",
+        "ticker", "company", "cik", "submission_cik", "companyfacts_cik", "submission_tickers",
+        "fiscal_year", "period_end", "form", "filed_date", "amendment_available", "cost_of_revenue",
         "accession", "revenue", "net_income", "operating_cash_flow", "operating_income", "total_assets",
         "gross_profit", "total_liabilities", "total_equity", "net_profit_margin",
         "gross_profit_margin", "operating_cash_flow_margin", "operating_profit_margin", "liabilities_to_assets",
@@ -52,6 +54,7 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
             writer.writerow({
                 **row,
                 "fact_sources": json.dumps(row["fact_sources"], separators=(",", ":")),
+                "submission_tickers": json.dumps(row.get("submission_tickers", []), separators=(",", ":")),
                 "warnings": " | ".join(row["warnings"]),
                 "validation_warnings": " | ".join(row.get("validation_warnings", [])),
                 "validation_findings": json.dumps(row.get("validation_findings", []), separators=(",", ":")),
@@ -85,6 +88,9 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
         if row["warnings"]:
             lines.append(f"\n**Data notes for {row['company']} FY{row['fiscal_year']}:** " + "; ".join(row["warnings"]))
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    chart_paths = write_charts(rows, output_dir / "charts")
+    write_excel(rows, output_dir / "company_analysis.xlsx")
+    write_pdf(rows, output_dir / "company_analysis.pdf", chart_paths)
 
 
 _write_outputs = write_analysis
@@ -109,7 +115,7 @@ def main() -> int:
     except (OSError, RuntimeError, ValueError, KeyError) as exc:
         raise SystemExit(str(exc)) from exc
 
-    print(f"Wrote {len(rows)} company-year rows to {args.output_dir.resolve()}")
+    print(f"Wrote {len(rows)} company-year rows and analysis reports to {args.output_dir.resolve()}")
     return 0
 
 

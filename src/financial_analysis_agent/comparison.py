@@ -2,13 +2,22 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any
 
 
 COMPARISON_METRICS = (
     "revenue",
     "net_income",
+    "cost_of_revenue",
+    "total_assets",
+    "total_liabilities",
+    "total_equity",
+    "assets_current",
+    "liabilities_current",
+    "cash_and_cash_equivalents",
+    "accounts_receivable_current",
+    "short_term_investments",
     "operating_cash_flow",
     "operating_income",
     "gross_profit",
@@ -27,6 +36,7 @@ COMPARISON_METRICS = (
     "interest_expense_nonoperating",
     "operating_income_to_interest_coverage",
     "capital_expenditure",
+    "capital_expenditure_reported",
     "free_cash_flow",
     "free_cash_flow_margin",
     "operating_cash_flow_to_net_income",
@@ -126,6 +136,7 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
                         "asset_growth": row.get("asset_growth_from_period_end"),
                         "operating_cash_flow_growth": row.get("operating_cash_flow_growth_from_period_end"),
                         "return_on_equity": row.get("return_on_equity_from_period_end"),
+                        "return_on_assets": row.get("return_on_assets_from_period_end"),
                     },
                     "growth_reference_periods": {
                         metric: {
@@ -135,6 +146,7 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
                         for metric in (
                             "revenue_growth", "net_income_growth", "asset_growth",
                             "operating_cash_flow_growth", "return_on_equity",
+                            "return_on_assets",
                         )
                     },
                     "cagr_reference_periods": {
@@ -162,6 +174,7 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
     leaders: dict[str, Any] = {}
     validation_findings = [finding for row in rows for finding in row.get("validation_findings", [])]
+    findings_by_code = Counter(item.get("code", "unknown") for item in validation_findings)
     for metric in COMPARISON_METRICS:
         available = [
             {
@@ -194,6 +207,15 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "metric_units": {
             "revenue": "USD",
             "net_income": "USD",
+            "cost_of_revenue": "USD",
+            "total_assets": "USD",
+            "total_liabilities": "USD",
+            "total_equity": "USD",
+            "assets_current": "USD",
+            "liabilities_current": "USD",
+            "cash_and_cash_equivalents": "USD",
+            "accounts_receivable_current": "USD",
+            "short_term_investments": "USD",
             "operating_cash_flow": "USD",
             "operating_income": "USD",
             "gross_profit": "USD",
@@ -212,6 +234,7 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "interest_expense_nonoperating": "USD",
             "operating_income_to_interest_coverage": "ratio",
             "capital_expenditure": "USD positive spend",
+            "capital_expenditure_reported": "USD as reported by SEC XBRL",
             "free_cash_flow": "USD",
             "free_cash_flow_margin": "decimal ratio",
             "operating_cash_flow_to_net_income": "decimal ratio",
@@ -232,6 +255,9 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "metric_leaders": leaders,
         "validation": {
             "finding_count": len(validation_findings),
+            "error_count": sum(item.get("severity") == "error" for item in validation_findings),
+            "warning_count": sum(item.get("severity") != "error" for item in validation_findings),
+            "findings_by_code": dict(sorted(findings_by_code.items())),
             "findings": validation_findings,
         },
         "companies": companies,

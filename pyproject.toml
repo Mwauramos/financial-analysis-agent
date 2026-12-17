@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "financial-analysis-agent"
+version = "0.1.0"
+description = "Source-grounded annual public-company financial analysis from SEC filings"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn[standard]>=0.30,<1",
+  "openai>=1.59,<3",
+  "openpyxl>=3.1,<4",
+  "matplotlib>=3.8,<4",
+  "reportlab>=4.2,<5",
+]
+
+[project.scripts]
+financial-analysis-agent = "financial_analysis_agent.cli:main"
+financial-analysis-chat = "financial_analysis_agent.agent:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

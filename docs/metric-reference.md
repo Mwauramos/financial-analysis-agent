@@ -22,6 +22,7 @@ This file defines what each metric means, which facts may supply it, and when th
 | Net income | Reported annual net income or loss | `NetIncomeLoss` — duration | Preserve negative values. |
 | Operating cash flow (OCF) | Net cash provided by or used in operating activities | `NetCashProvidedByUsedInOperatingActivities` — duration | Preserve sign. |
 | Gross profit | Reported annual gross profit | `GrossProfit` — duration | No derivation from cost of revenue in Phase 1; unavailable stays null. |
+| Cost of revenue (validation input) | Reported annual cost of revenue, used only to cross-check gross profit | `CostOfRevenue`; fallback `CostOfGoodsAndServicesSold` — duration | Not a substitute gross-profit formula; optional when a compatible fact is available. Ambiguous facts are warned. |
 | Total assets | Reported assets at fiscal year end | `Assets` — instant | Exact accession and end date required. |
 | Total liabilities | Reported liabilities; fallback total assets minus total equity | `Liabilities`, `Assets`, and equity map below — instant | Fallback only when both operands match issuer, filing, unit, and date. |
 | Total equity | Equity including noncontrolling interests; fallback `StockholdersEquity` | `StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest`; fallback `StockholdersEquity` — instant | For a multi-year return calculation, use the same equity concept at both endpoints. |

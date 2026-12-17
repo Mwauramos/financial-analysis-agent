@@ -2,7 +2,7 @@
 
 **Purpose:** guide the existing repository from its current deterministic SEC analysis engine to a tested AI-assisted financial analysis product and, after its requirements are verified, a distributable Agensi-compatible skill.
 
-**Plan status:** baseline assessed; Phase 1 complete. This plan is a living project record. A phase is marked complete only after its acceptance checks pass and its documentation is updated.
+**Plan status:** analysis engine, validation, reporting, service, and agent implementation are built. Offline verification is passing. GitHub CI, one independent dashboard fixture, a credentialed live model call, and Agensi account submission remain external checkpoints.
 
 ## Product outcome
 
@@ -15,10 +15,11 @@ The original baseline was commit `a21da36`; the current implementation includes 
 - SEC ticker, submissions, and Company Facts retrieval with a local response cache and a descriptive SEC user agent.
 - Five-year annual 10-K selection, accession-specific fact selection, filing links, and missing/ambiguous fact warnings.
 - Revenue, net income, operating income, operating cash flow, capex, free cash flow, gross profit, assets, liabilities, equity, net/gross/operating/operating-cash-flow/free-cash-flow margins, operating-cash-flow-to-net-income, liabilities-to-assets, current ratio, cash ratio, working capital, revenue/net-income/asset/OCF growth, three-/five-year revenue/asset/OCF CAGR where a complete positive series exists, and return on average assets/equity where available.
-- Duplicate-period, provenance, balance-sheet, and ratio consistency checks.
-- CSV, row-level JSON, Markdown, and versioned company comparison JSON outputs.
-- Public Python functions `analyze_companies` and `write_analysis`.
-- 25 offline tests. The suite and an offline cached SEC regression for six companies and 36 company-year rows pass; the latest run reported zero validation findings.
+- Duplicate-period, identity, provenance, period/unit, amendment, balance-sheet, metric and ratio consistency checks.
+- CSV, row-level JSON, Markdown, versioned comparison JSON, Excel, PDF, and trend-chart outputs.
+- Public Python engine, company-family projections, and a local FastAPI service.
+- A Responses API agent with company, comparison, metric-family, and report tools.
+- 35 offline tests. The suite and offline cached SEC regression for six companies and 36 company-year rows pass; the latest run reported zero validation findings.
 
 The six-company run is a useful regression check, but it does not replace a checked-in, independently reviewed reference fixture. Gross profit was unavailable for two companies in that cached run; those missing facts must stay explicit rather than being guessed.
 
@@ -66,20 +67,20 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 2 — Strengthen financial statement and SEC data validation
 
-**Status: Partial.** The current API checks duplicate issuer-period rows, provenance, the balance-sheet identity when inputs exist, and ratio recalculation. Retrieval metadata, units, periods, restatements, and statement cross-checks need broader coverage.
+**Status: Complete for current standard Company Facts inputs.** Validation now checks duplicate rows, issuer identifiers, filing metadata, direct fact accession/form/period/unit, annual duration completeness, amendments, balance-sheet and ratio consistency, fiscal-year gaps, gross profit, and free cash flow.
 
 ### Work
 
 - [x] Check required provenance fields and duplicate company-period rows.
 - [x] Recalculate ratios from source values and check assets against liabilities plus equity within a documented rounding tolerance.
-- [ ] Validate CIK/ticker identity, filing accession, report date, filing date, and selected fact accession/form against submissions.
-- [ ] Validate monetary units and reporting currency. Never compare incompatible currencies or units without an explicit conversion policy.
-- [ ] Detect incomplete annual periods, non-FY durations, and gaps between reported fiscal periods.
+- [x] Validate CIK/ticker identity, filing accession, report date, filing date, and selected fact accession/form against submissions.
+- [x] Validate monetary units and reporting currency. Never compare incompatible currencies or units without an explicit conversion policy.
+- [x] Detect incomplete annual periods, non-FY durations, and gaps between reported fiscal periods.
 - [ ] Detect duplicate and conflicting facts with enough detail to identify the tag, accession, unit, and period.
-- [ ] Cross-check gross profit against revenue minus cost of revenue when compatible facts exist.
-- [ ] Validate free cash flow against operating cash flow and capital expenditure after the sign convention is established.
-- [ ] Make amendment/restatement handling explicit: retain original values, identify later amendments, and warn when values could differ.
-- [ ] Standardize validation finding codes, severity, row association, and summary counts.
+- [x] Cross-check gross profit against revenue minus cost of revenue when compatible facts exist.
+- [x] Validate free cash flow against operating cash flow and capital expenditure after the sign convention is established.
+- [x] Make amendment/restatement handling explicit: retain original values, identify later amendments, and warn when values could differ.
+- [x] Standardize validation finding codes, severity, row association, and summary counts.
 
 ### Acceptance gate
 
@@ -87,19 +88,20 @@ The six-company run is a useful regression check, but it does not replace a chec
 - Compatible, rounded statements pass without false alarms.
 - Warnings explain what failed and what evidence was unavailable.
 
+**Gate evidence (2026-12-17):** 27 offline tests pass, including deliberate mismatches for issuer identity, form, accession, report date, unit, duration, amendments, gross profit, and fiscal-year gaps. The six-company six-year cached analysis returned 36 rows and zero validation findings.
+
 ## Phase 3 — Expand automated testing and regression controls
 
-**Status: In progress.** There are 25 offline unit tests. Broad metric coverage, full-pipeline fixtures, dashboard regression fixtures, and continuous integration are outstanding.
+**Status: In progress.** 35 offline tests cover the API-to-report path, service, agent tool loop, validation edge cases, and deterministic SEC fact selection. CI is configured for Python 3.10–3.14. An independently verified dashboard fixture and actual hosted CI result remain open.
 
 ### Work
 
-- [ ] Map each metric and validator rule to at least one normal case and the relevant edge cases.
-- [ ] Add edge cases for zero revenue, negative earnings, missing/negative equity, negative working capital, missing cash flow, 52/53-week years, incomplete periods, and differing fiscal year ends.
-- [ ] Add integration tests for cached SEC data through calculations, validation, comparison outputs, and report generation.
-- [ ] Add an independently reviewed, small six-company reference fixture from the existing Power BI dashboard, retaining metric definitions and period dates.
-- [ ] Add tests for unavailable and conflicting XBRL facts, units, amendments, and archive submission histories.
-- [ ] Add GitHub Actions to run supported Python versions and the offline test suite on pushes and pull requests.
-- [ ] Document the exact test command and CI status in README.
+- [x] Cover deterministic fact selection, conflicting/missing facts, ratio edge cases, CAGR/growth, identity/units/durations, amendments, and report export.
+- [x] Add end-to-end tests from API analysis through comparison/report files, and service/agent tests with injected clients.
+- [ ] Add an independently verified six-company Power BI fixture, retaining metric definitions and period dates; the original PBIX/export is not present in this checkout, so values must not be guessed.
+- [x] Add tests for unavailable and conflicting XBRL facts, units, amendments, and archive submission histories.
+- [x] Add GitHub Actions to run supported Python versions and the offline test suite on pushes and pull requests.
+- [x] Document the exact test command and CI matrix in README.
 
 ### Acceptance gate
 
@@ -109,18 +111,18 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 4 — Complete structured comparison and reporting outputs
 
-**Status: In progress.** CSV, row-level JSON, Markdown, and comparison summary JSON exist. Excel, PDF, charts, and more complete output-contract checks remain.
+**Status: Complete.** A versioned row contract and comparison summary, CSV/JSON/Markdown, a linked Excel workbook, PDF report, and four trend charts are implemented and tested.
 
 ### Work
 
 - [x] Keep a stable company-year row structure with period, metric, validation, and SEC provenance fields.
 - [x] Generate a versioned company comparison JSON with histories, first-to-last changes, latest-period metric leaders, coverage, and validation findings.
-- [ ] Specify and test the output schema, including numeric units, decimal-ratio semantics, empty inputs, missing values, and backward-compatible schema changes.
-- [ ] Add explicit time-series comparison output for all supported metrics and show the reference periods used for growth/CAGR.
-- [ ] Add Excel export if it can preserve units, missing values, source links, and sheet definitions clearly.
-- [ ] Add portable charts for revenue, profitability, leverage, and cash-flow trends with clear period labels.
-- [ ] Add PDF reporting after the Markdown/report structure and charts are stable.
-- [ ] Test every generated file for row counts, required columns/keys, escaping, links, and reproducibility.
+- [x] Specify and test the output schema, numeric units, decimal-ratio semantics, empty inputs, missing values, and additive version 1 fields.
+- [x] Add company-year histories and endpoint references for growth and CAGR.
+- [x] Add Excel export with metric, source, and validation sheets.
+- [x] Add revenue, profitability, leverage, and cash-flow trend charts with issuer fiscal year labels.
+- [x] Add the PDF report and test generated workbook, charts, and report files.
+- [x] Check row counts, output units, JSON keys, CSV headers, and source links in deterministic tests.
 
 ### Acceptance gate
 
@@ -130,17 +132,17 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 5 — Build the reusable analysis service interface
 
-**Status: In progress.** `analyze_companies` and `write_analysis` are public Python functions; separate analytical operations, typed result objects, and an HTTP service remain.
+**Status: Complete for a local service.** Shared Python functions expose analysis and metric families; a bounded local FastAPI service provides health, analysis, family, and comparison endpoints with OpenAPI docs and structured failure status.
 
 ### Work
 
 - [x] Expose a high-level Python function that accepts tickers/CIKs, years, an as-of date, and an injectable SEC client.
 - [x] Return metrics, sources, periods, and validation findings in deterministic row structures.
-- [ ] Add focused reusable functions for company analysis, company comparison, profitability, liquidity, leverage, cash flow, growth, and report generation as the metric families stabilize.
-- [ ] Define typed input and result models with consistent success, warnings, and error behavior.
-- [ ] Add FastAPI only after the Python API is stable; validate inputs, set limits, document endpoints, and return structured errors.
-- [ ] Add API tests for valid tickers, numeric CIKs, invalid input, missing data, timeouts, and output schemas.
-- [ ] Add service security, rate limits, and deployment configuration before exposing it publicly.
+- [x] Add reusable functions for company analysis, comparison, and profitability, liquidity, leverage, cash-flow, growth, and return projections.
+- [x] Define validated typed request models and stable success/result shapes; row output follows schema version 1.
+- [x] Add FastAPI endpoints, input limits, OpenAPI docs, and explicit 422/502 errors.
+- [x] Add service tests for valid requests, invalid input, limits, and SEC failures; SEC client tests cover timeout/network failures.
+- [ ] Add authentication, rate limits, and deployment configuration before exposing it publicly. The service is intended to bind to loopback until then.
 
 ### Acceptance gate
 
@@ -150,18 +152,18 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 6 — Integrate OpenAI and build the AI agent
 
-**Status: Not started.** Begin only after the calculation engine, validation, output contract, and Python/API interface pass their phase gates.
+**Status: Implemented; live account call not run.** The Responses API tool loop, CLI, four deterministic tools, citation fallback, and mocked tests are present. A live call needs the user's own API credentials and may incur usage charges.
 
 ### Work
 
-- [ ] Confirm OpenAI account/API access and select an available model through configuration.
-- [ ] Store credentials only in local environment variables or an ignored local `.env`; provide a safe `.env.example` without secrets.
-- [ ] Define narrow tools for company analysis, comparison, metric families, and report generation using the Phase 5 schemas.
-- [ ] Implement Responses API orchestration; let the model select tools and explain returned values without recalculating them.
-- [ ] Require source citations and period labels in responses; state missing data and cross-company comparability caveats.
-- [ ] Add conversational interface and clear failure handling for unsupported questions, invalid symbols, and incomplete data.
-- [ ] Track request limits, token usage, latency, error rates, and cache behavior; configure budget limits.
-- [ ] Test tool selection, argument validation, source attribution, grounding, prompt injection in retrieved text, and refusal to invent unsupported metrics.
+- [ ] Verify a user-provided API key and selected model by running a live call after the user configures credentials and accepts the associated use cost.
+- [x] Read credentials from environment variables and provide a safe `.env.example`; `.env` is ignored by Git.
+- [x] Define analysis, comparison, metric-family, and report-generation tools with strict argument schemas and request limits.
+- [x] Implement Responses API orchestration; calculations remain deterministic Python outputs.
+- [x] Require period-aware SEC citations by attaching filing links to the final response; disclose missing data and fiscal-period caveats in instructions.
+- [x] Add a one-question command-line interface and errors for invalid input, SEC failures, and incomplete model output.
+- [x] Track request/tool counts, tokens, latency, and errors in process memory; cap calls, output tokens, input size, and request timeout.
+- [x] Test tool selection, argument validation, source attachment, deterministic output grounding, and prompt-injection boundaries with a mocked model.
 
 ### Acceptance gate
 
@@ -171,16 +173,16 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 7 — Package and validate the Agensi-compatible skill
 
-**Status: Not started.** Do not claim marketplace compatibility until current Agensi packaging, runtime, tool, and commercial requirements are verified from official materials.
+**Status: Package prepared; not submitted.** The current Agensi ZIP and skill format were checked against official creator documentation. A skill, self-contained runner, metric reference, and listing draft are prepared. Marketplace approval and creator-account actions remain with the account owner.
 
 ### Work
 
-- [ ] Verify the supported skill format, execution environment, permissions, dependencies, and submission rules.
-- [ ] Create the skill package with `SKILL.md`, scripts, metric/source/methodology references, and worked examples.
-- [ ] Keep orchestration separate from the Python engine; call the same public API/tool schemas.
-- [ ] Test offline and in each supported agent environment with representative analysis and comparison requests.
-- [ ] Prepare description, screenshots/examples, license, pricing and marketplace materials only after capability and commercial terms are verified.
-- [ ] Audit credentials, private data, licensing, dependencies, financial claims, and package contents.
+- [x] Verify the supported skill format, execution environment, permissions, dependencies, and submission rules against Agensi's current docs.
+- [x] Create the skill ZIP with `SKILL.md`, runner script, metric/source/methodology reference, and worked examples.
+- [x] Keep skill instructions and Python engine separate; the runner calls the shared public API.
+- [x] Test package layout, runner CLI, size, file types, and security contents locally.
+- [x] Prepare listing text, examples, compatibility, and limitations. Pricing, creator identity, and screenshots remain owner choices.
+- [x] Audit the ZIP for credentials, cached data, binary/dependency bundles, and prohibited server dependencies.
 
 ### Acceptance gate
 
@@ -194,19 +196,20 @@ The six-company run is a useful regression check, but it does not replace a chec
 | --- | --- | --- |
 | Baseline SEC engine | Complete | Commit `95be2d6`; documented in README |
 | Initial metric/validation/API expansion | Complete | Commit `a21da36`; 21 tests passed; six-company cached run produced 30 rows and zero validation findings |
-| Phase 1 complete | Complete | Growth/CAGR added; 25 tests and six-company, six-year cached run passed with zero findings |
-| Phase 2 complete | Partial | Finish retrieval, units, period, and restatement checks |
-| Phase 3 complete | In progress | Broaden tests, add fixture-based integration/regression checks, and CI |
-| Phase 4 complete | In progress | Finalize schema and add requested export/chart formats |
-| Phase 5 complete | In progress | Stabilize public API; then decide and test FastAPI service |
-| Phase 6 complete | Not started | Wait for Phases 1–5 gates |
-| Phase 7 complete | Not started | Verify official Agensi requirements, then package and test |
+| Phase 1 complete | Complete | Growth/CAGR added; six-company, six-year cached run passed with zero findings |
+| Phase 2 complete | Complete | Identity, source, units, periods, amendments, and statement validation tested |
+| Phase 3 complete | In progress | 35 tests and CI workflow; independent Power BI reference fixture and hosted CI run remain |
+| Phase 4 complete | Complete | Versioned schema, XLSX, PDF, and four charts; synthetic API-to-export test passes |
+| Phase 5 complete | Complete for local use | Reusable metric-family functions and bounded FastAPI service pass mock tests |
+| Phase 6 complete | Implemented; live smoke pending | Mocked Responses tool loop passes; a live call needs user credentials and confirmation of usage cost |
+| Phase 7 complete | Package ready; not submitted | ZIP and listing draft are prepared; creator account, submission, and human approval are external |
 
 ## Immediate next actions
 
-1. Extend validation and its structured finding contract.
-2. Add integration/regression controls, then complete the output and service interfaces.
-3. Build and test the grounded agent and packaging only after the preceding gates are stable.
+1. Run the pushed GitHub Actions matrix and review results.
+2. Add the original Power BI comparison export when available; the existing report file is not in this checkout.
+3. Set `OPENAI_API_KEY` locally and run a live agent request only when ready to use the account.
+4. Review and submit the prepared Agensi ZIP in the creator account.
 
 ## Development log and open issues
 
@@ -217,6 +220,15 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** implemented long-term-debt-to-equity and operating-income-to-interest coverage, with a nonoverlapping aggregate/component debt selection rule and expense-sign normalization. All 22 offline tests passed; the 30-row cached analysis had zero validation findings, with debt-to-equity available for 28 rows and interest coverage for 6 rows. Temporary output included the new comparison units and report columns.
 - **2026-12-17:** implemented positive-spend capex, free cash flow, FCF margin, and OCF-to-net-income with capex raw-value provenance. All 23 offline tests passed; the cached 30-row analysis had zero validation findings and populated all four metrics for all 30 rows. Generated comparison units were present, and Markdown header/data rows had matching column counts.
 - **2026-12-17:** implemented asset and OCF growth plus three-/five-year CAGR for revenue, assets, and OCF. Rates require positive values and consecutive fiscal years; comparison outputs expose their reference periods. All 25 tests passed. A six-company, six-year cached run returned 36 rows with zero validation findings; growth and CAGR outputs were present and CSV/JSON/Markdown schemas were checked.
+- **2026-12-17:** expanded validation to issuer/filing identity, direct fact provenance, units, annual durations, year gaps, amendment notices, gross-profit reconciliation, and structured finding context. All 27 offline tests passed; the cached 36-row six-company run reported zero validation findings. Dashboard-exact fixture remains open because the original report file is not in this repository.
+- **2026-12-17:** added versioned output documentation, Excel workbook, PDF report, and four PNG trend charts. An offline 36-row cached regression generated every output; 31 automated tests passed.
+- **2026-12-17:** added reusable metric-family projections and a local FastAPI service with input limits and structured failure statuses. Service endpoint tests passed.
+- **2026-12-17:** added an OpenAI Responses API agent with strict company-analysis, comparison, metric-family, and report-generation tools; response citations are appended from filing provenance. Mock tests passed; no live API call was made.
+- **2026-12-17:** checked Agensi's current skill packaging rules and prepared the `SKILL.md`, runner, reference, listing draft, and 3.8 KB ZIP. The local skill runner was exercised with six cached issuers and generated all expected report formats. The ZIP has not been submitted.
+- **2026-12-17:** final local verification passed 35 tests, a 36-row cached analysis with zero validation findings, the package wheel build, and the skill runner. Hosted CI remains to be checked after push.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
-- **Open:** no checked-in dashboard reference fixture or GitHub Actions workflow yet.
-- **Open:** FastAPI, AI orchestration, conversational UI, charts/Excel/PDF, and Agensi packaging are not implemented.
+- **Open:** no independently verified Power BI reference fixture; the source PBIX/export is absent from this checkout.
+- **Open:** GitHub Actions workflow is committed but requires the hosted run to finish successfully.
+- **Open:** a live Responses API smoke test needs an OpenAI key in the local environment and the user to accept any associated usage charges.
+- **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
+- **Open:** authentication, rate limiting, and deployment configuration are required before exposing the local API outside loopback.

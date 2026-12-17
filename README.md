@@ -1,6 +1,6 @@
 # Financial Analysis Agent
 
-A deterministic Python prototype for comparing public companies from annual SEC filings. The first version accepts tickers or CIKs, retrieves annual SEC facts, calculates financial metrics, and saves CSV, JSON, and Markdown outputs with filing provenance.
+A deterministic Python application for comparing public companies from annual SEC filings. It accepts tickers or CIKs, retrieves annual SEC facts, calculates financial metrics, and saves traceable CSV, JSON, Markdown, Excel, PDF, and chart outputs.
 
 The project is separate from [`finance-bi-dashboard`](https://github.com/Mwauramos/finance-bi-dashboard). That dashboard remains the reference for the initial metric definitions and six-company comparison.
 
@@ -26,13 +26,25 @@ $env:SEC_USER_AGENT = "Financial Analysis Agent your.email@example.com"
 python -m src.financial_analysis_agent MSFT AAPL AMZN --years 5
 ```
 
-The first run downloads the SEC ticker list, submission histories, and company facts. JSON responses are cached under `data/cache/sec/`. The command writes `output/company_analysis.csv`, `output/company_analysis.json`, and `output/company_analysis.md`. It also writes `output/comparison_summary.json`, a structured company-level view with each issuer's history, latest available metrics, first-to-last changes where at least two values exist, metric leaders, coverage counts, and data-validation findings. Latest filings are not aligned to a common date, and the summary labels this caveat explicitly.
+The first run downloads the SEC ticker list, submission histories, and company facts. JSON responses are cached under `data/cache/sec/`. The command writes CSV, row-level JSON, Markdown, structured comparison JSON, an Excel workbook, a PDF summary, and four PNG trend charts. The workbook preserves source links and validation details. Latest filings are not aligned to a common date, and every comparison output labels this caveat explicitly. See the [output contract](docs/output-schema.md).
+
+## Install and run the local API
+
+```powershell
+python -m pip install -e .
+$env:SEC_USER_AGENT = "Financial Analysis Agent your.email@example.com"
+uvicorn financial_analysis_agent.service:app --host 127.0.0.1 --port 8000
+```
+
+Open `http://127.0.0.1:8000/docs` for the interactive API reference. The service binds to the local machine by default. Add authentication, rate limiting, and deployment controls before exposing it to a network.
 
 Run the offline calculation checks with:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+GitHub Actions runs this offline suite on Python 3.10 through 3.14 for pushes to `main` and pull requests. It needs no SEC network access or API credentials.
 
 ## Reusable Python interface
 
@@ -50,6 +62,26 @@ write_analysis(rows, Path("output"))
 `analyze_companies` returns company-year dictionaries with trend metrics and validation findings. It accepts an optional configured SEC client for reuse or test injection.
 
 Three-year CAGR requires four consecutive fiscal-year observations; five-year CAGR requires six. The default five-year request therefore leaves five-year CAGR unavailable. Use `--years 6` or more when that metric is needed. Growth and CAGR stay null when their baseline or any required annual observation is missing or nonpositive.
+
+## Grounded AI assistant
+
+The optional conversational layer uses the OpenAI Responses API and the same deterministic Python engine. The model can request an analysis or a comparison; it cannot calculate or fill missing metrics itself. Set `OPENAI_API_KEY` and, if needed, `OPENAI_MODEL`, then run:
+
+```powershell
+$env:OPENAI_API_KEY = "your-key"
+$env:OPENAI_MODEL = "gpt-6.3-astra"
+python -m src.financial_analysis_agent.agent "Compare revenue and margins for Microsoft and Apple over five years"
+```
+
+The assistant cites filing links and fiscal periods, discloses mismatched reporting dates and missing data, and is limited to four analysis tool calls per request. The live model call requires your own OpenAI API access; automated tests use a mock and never send SEC data to an external model.
+
+## Local API
+
+The FastAPI service exposes `GET /health`, `POST /analysis`, `POST /analysis/{family}`, and `POST /comparison`. It limits requests to 20 identifiers and 10 years and serves an OpenAPI page at `/docs`. Keep it bound to `127.0.0.1`; authentication, network rate limiting, and production deployment controls are not configured.
+
+## Agensi skill package
+
+The skill instructions, runner, metric notes, and listing draft are in [agensi/sec-company-analysis](agensi/sec-company-analysis/SKILL.md). Current package checks and the creator-account steps are in [docs/agensi-compatibility.md](docs/agensi-compatibility.md). The ZIP is built locally in `release/` and is not submitted to Agensi.
 
 ## Initial validation against the dashboard
 

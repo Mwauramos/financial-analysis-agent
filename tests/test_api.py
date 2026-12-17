@@ -1,7 +1,11 @@
 import unittest
+import json
+import tempfile
 from datetime import date
+from pathlib import Path
 
 from src.financial_analysis_agent.api import _add_trend_metrics, analyze_companies
+from src.financial_analysis_agent.cli import write_analysis
 
 
 class FakeSECClient:
@@ -95,6 +99,17 @@ class ReusableAnalysisAPITests(unittest.TestCase):
         self.assertAlmostEqual(latest["free_cash_flow_margin"], 18 / 120)
         self.assertAlmostEqual(latest["operating_cash_flow_to_net_income"], 24 / 15)
         self.assertEqual(latest["validation_warnings"], [])
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir)
+            write_analysis(rows, output_dir)
+            summary = json.loads((output_dir / "comparison_summary.json").read_text(encoding="utf-8"))
+            exported_rows = json.loads((output_dir / "company_analysis.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(exported_rows), 2)
+            self.assertEqual(summary["companies"][0]["history"][-1]["metrics"]["revenue_growth"], 0.2)
+            self.assertEqual(
+                summary["companies"][0]["history"][-1]["growth_reference_periods"]["revenue_growth"]["from_period_end"],
+                "2023-12-31",
+            )
 
     def test_empty_identifiers_and_invalid_year_count_fail_early(self):
         with self.assertRaisesRegex(ValueError, "at least one"):

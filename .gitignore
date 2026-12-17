@@ -3,3 +3,11 @@ __pycache__/
 .venv/
 data/cache/
 output/
+.env
+.env.*
+!.env.example
+*.jsonl
+dist/
+build/
+*.egg-info/
+release/*.zip

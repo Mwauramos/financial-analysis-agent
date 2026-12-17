@@ -138,16 +138,28 @@ def analyze_filing(
         fact, warning = select_fact(companyfacts, tags, filing, instant=False)
         values[metric] = float(fact["val"]) if fact else None
         if fact:
-            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")}
+            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed", "form", "fp")}
         if warning:
             warnings.append(f"{metric}: {warning}")
+
+    cost_of_revenue_fact, cost_of_revenue_warning = select_fact(
+        companyfacts, ["CostOfRevenue", "CostOfGoodsAndServicesSold"], filing, instant=False
+    )
+    if cost_of_revenue_warning and "Ambiguous" in cost_of_revenue_warning:
+        warnings.append(f"cost_of_revenue: {cost_of_revenue_warning}")
+    values["cost_of_revenue"] = float(cost_of_revenue_fact["val"]) if cost_of_revenue_fact else None
+    if cost_of_revenue_fact:
+        sources["cost_of_revenue"] = {
+            key: cost_of_revenue_fact.get(key)
+            for key in ("tag", "unit", "start", "end", "accn", "filed", "form", "fp")
+        }
 
     capex_fact, capex_warning = select_fact(companyfacts, CAPEX_TAGS, filing, instant=False)
     values["capital_expenditure_reported"] = float(capex_fact["val"]) if capex_fact else None
     values["capital_expenditure"] = abs(values["capital_expenditure_reported"]) if capex_fact else None
     if capex_fact:
         sources["capital_expenditure_reported"] = {
-            key: capex_fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")
+            key: capex_fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed", "form", "fp")
         }
         sources["capital_expenditure"] = {
             "calculation": "abs(capital_expenditure_reported)",
@@ -166,7 +178,7 @@ def analyze_filing(
         fact, warning = select_fact(companyfacts, tags, filing, instant=True)
         values[metric] = float(fact["val"]) if fact else None
         if fact:
-            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")}
+            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed", "form")}
         if metric == "total_liabilities":
             liabilities_warning = warning
         if warning and metric != "total_liabilities":
@@ -189,7 +201,7 @@ def analyze_filing(
     if interest_expense_fact:
         sources["interest_expense_nonoperating"] = {
             key: interest_expense_fact.get(key)
-            for key in ("tag", "unit", "start", "end", "accn", "filed")
+            for key in ("tag", "unit", "start", "end", "accn", "filed", "form", "fp")
         }
 
     long_term_debt_fact, long_term_debt_warning = select_fact(
@@ -200,7 +212,7 @@ def analyze_filing(
         values["long_term_debt"] = float(long_term_debt_fact["val"])
         sources["long_term_debt"] = {
             key: long_term_debt_fact.get(key)
-            for key in ("tag", "unit", "end", "accn", "filed")
+            for key in ("tag", "unit", "end", "accn", "filed", "form")
         }
     elif not (long_term_debt_warning and "Ambiguous" in long_term_debt_warning):
         debt_components: dict[str, dict[str, Any] | None] = {}
@@ -217,7 +229,7 @@ def analyze_filing(
                 "component_sources": {
                     tag: {
                         key: debt_components[tag].get(key)
-                        for key in ("tag", "unit", "end", "accn", "filed")
+                        for key in ("tag", "unit", "end", "accn", "filed", "form")
                     }
                     for tag in LONG_TERM_DEBT_FALLBACK_TAGS
                 },
@@ -418,6 +430,7 @@ def analyze_filing(
         f"{accession_compact}/{filing['primary_document']}"
     )
     return {
+        "schema_version": 1,
         "ticker": issuer.get("ticker", ""),
         "company": issuer.get("name", ""),
         "cik": issuer["cik"],
@@ -427,6 +440,10 @@ def analyze_filing(
         "filed_date": filing["filed"],
         "accession": filing["accession"],
         "filing_url": filing_url,
+        "amendment_available": bool(filing.get("amendment_available")),
+        "submission_cik": issuer.get("submission_cik"),
+        "companyfacts_cik": issuer.get("companyfacts_cik"),
+        "submission_tickers": issuer.get("submission_tickers", []),
         **values,
         "fact_sources": sources,
         "warnings": warnings,

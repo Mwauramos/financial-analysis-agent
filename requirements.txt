@@ -1,1 +1,7 @@
-# The first CLI uses only the Python standard library.
+# Runtime, API, agent, and optional reporting outputs.
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+openai>=1.59,<3
+openpyxl>=3.1,<4
+matplotlib>=3.8,<4
+reportlab>=4.2,<5

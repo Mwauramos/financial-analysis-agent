@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import date
 from typing import Any
 
 
@@ -18,6 +19,8 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             "ticker": row.get("ticker", ""),
             "company": row.get("company", ""),
             "period_end": row.get("period_end"),
+            "fiscal_year": row.get("fiscal_year"),
+            "accession": row.get("accession"),
             "message": message,
         })
 
@@ -29,6 +32,52 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for field in ("cik", "period_end", "accession", "filing_url"):
             if not row.get(field):
                 add(row, "missing_provenance", f"Required filing provenance is missing: {field}.")
+
+        expected_cik = str(row.get("cik") or "").lstrip("0")
+        for identity_field in ("submission_cik", "companyfacts_cik"):
+            observed_cik = row.get(identity_field)
+            if observed_cik and str(observed_cik).lstrip("0") != expected_cik:
+                add(row, "cik_identity_mismatch", f"{identity_field} does not match the requested issuer CIK.", "error")
+        submission_tickers = [str(value).upper() for value in row.get("submission_tickers", [])]
+        ticker = str(row.get("ticker") or "").upper()
+        if ticker and submission_tickers and ticker not in submission_tickers:
+            add(row, "ticker_identity_mismatch", "The requested ticker is not listed in SEC submissions for this CIK.", "error")
+        if row.get("amendment_available"):
+            add(row, "later_amendment_available", "A later 10-K/A exists for this period; the original 10-K values are retained for review.")
+
+        if row.get("form") != "10-K":
+            add(row, "unexpected_filing_form", "Annual analysis row was selected from a filing form other than 10-K.", "error")
+        try:
+            filed_date = date.fromisoformat(str(row.get("filed_date")))
+            report_date = date.fromisoformat(str(row.get("period_end")))
+            if filed_date < report_date:
+                add(row, "filing_date_before_period_end", "Filing date precedes the report-period end.", "error")
+        except (TypeError, ValueError):
+            if row.get("filed_date"):
+                add(row, "invalid_filing_date", "Filing or report date is not a valid ISO calendar date.", "error")
+
+        fact_sources = row.get("fact_sources") or {}
+        for metric, source in fact_sources.items():
+            if not isinstance(source, dict) or not source.get("tag") or source.get("calculation"):
+                continue
+            source_accession = source.get("accn")
+            if source_accession and source_accession != row.get("accession"):
+                add(row, "fact_accession_mismatch", f"Selected {metric} fact does not use the row's filing accession.", "error")
+            source_end = source.get("end")
+            if source_end and source_end != row.get("period_end"):
+                add(row, "fact_period_end_mismatch", f"Selected {metric} fact does not end on the filing report date.", "error")
+            source_form = source.get("form")
+            if source_form and source_form != row.get("form"):
+                add(row, "fact_filing_form_mismatch", f"Selected {metric} fact form differs from the filing form.", "error")
+            if source.get("unit") != "USD":
+                add(row, "unsupported_monetary_unit", f"Selected {metric} source is not in USD; conversion is not implemented.", "error")
+            if source.get("start"):
+                try:
+                    duration = (date.fromisoformat(source_end) - date.fromisoformat(source["start"])).days
+                except (TypeError, ValueError):
+                    duration = None
+                if source.get("fp") != "FY" or duration is None or not 350 <= duration <= 380:
+                    add(row, "incomplete_annual_duration", f"Selected {metric} fact is not a complete FY duration.", "error")
 
         assets = row.get("total_assets")
         liabilities = row.get("total_liabilities")
@@ -108,7 +157,38 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             elif income is not None and abs(equity_return - income / average_equity) > max(1e-9, abs(income / average_equity) * 1e-6):
                 add(row, "return_on_equity_recalculation_mismatch", "return_on_equity does not match net income divided by average equity.", "error")
 
+        asset_return = row.get("return_on_assets")
+        asset_return_source = (row.get("fact_sources") or {}).get("return_on_assets") or {}
+        average_assets = asset_return_source.get("average_assets")
+        if asset_return is not None and isinstance(average_assets, (int, float)):
+            if average_assets <= 0:
+                add(row, "return_on_assets_nonpositive_average_assets", "return_on_assets has a value despite nonpositive average assets.", "error")
+            elif income is not None and abs(asset_return - income / average_assets) > max(1e-9, abs(income / average_assets) * 1e-6):
+                add(row, "return_on_assets_recalculation_mismatch", "return_on_assets does not match net income divided by average assets.", "error")
+
         if assets is not None and assets <= 0:
             add(row, "nonpositive_assets", "Total assets is not positive; asset-based ratios should be reviewed.")
+
+        gross_profit = row.get("gross_profit")
+        cost_of_revenue = row.get("cost_of_revenue")
+        revenue = row.get("revenue")
+        if all(isinstance(value, (int, float)) for value in (gross_profit, cost_of_revenue, revenue)):
+            expected_gross_profit = revenue - cost_of_revenue
+            tolerance = max(1.0, abs(revenue) * 0.005)
+            if abs(gross_profit - expected_gross_profit) > tolerance:
+                add(row, "gross_profit_statement_mismatch", "Reported gross profit differs from revenue minus cost of revenue beyond the 0.5% revenue tolerance.")
+
+    histories: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        histories.setdefault(str(row.get("cik") or row.get("ticker")), []).append(row)
+    for history in histories.values():
+        history.sort(key=lambda item: str(item.get("period_end") or ""))
+        for previous, current in zip(history, history[1:]):
+            try:
+                year_gap = int(current["fiscal_year"]) - int(previous["fiscal_year"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if year_gap > 1:
+                add(current, "fiscal_year_gap", f"Fiscal-year history skips {year_gap - 1} year(s) after FY{previous['fiscal_year']}; growth and CAGR omit the gap.")
 
     return findings
