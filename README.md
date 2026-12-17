@@ -4,6 +4,8 @@ A deterministic Python prototype for comparing public companies from annual SEC 
 
 The project is separate from [`finance-bi-dashboard`](https://github.com/Mwauramos/finance-bi-dashboard). That dashboard remains the reference for the initial metric definitions and six-company comparison.
 
+See the [complete development plan](docs/development-plan.md) for current phase status, remaining work, acceptance checks, and milestone tracking.
+
 ## Current scope
 
 - The five most recent available annual 10-K filings per issuer, using each issuer’s fiscal calendar.
