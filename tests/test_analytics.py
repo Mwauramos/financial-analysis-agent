@@ -87,6 +87,11 @@ class FactSelectionTests(unittest.TestCase):
         fact, warning = select_fact(facts, ["Assets"], filing, instant=True)
         self.assertIsNone(fact)
         self.assertIn("Ambiguous", warning)
+        self.assertIn("tag=Assets", warning)
+        self.assertIn("accession=annual", warning)
+        self.assertIn("unit=USD", warning)
+        self.assertIn("instant..2024-12-31", warning)
+        self.assertIn("values=100, 110", warning)
 
     def test_metrics_keep_ratio_names_and_sources_explicit(self):
         filing = {

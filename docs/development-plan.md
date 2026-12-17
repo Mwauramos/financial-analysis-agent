@@ -2,7 +2,7 @@
 
 **Purpose:** guide the existing repository from its current deterministic SEC analysis engine to a tested AI-assisted financial analysis product and, after its requirements are verified, a distributable Agensi-compatible skill.
 
-**Plan status:** analysis engine, validation, reporting, service, and agent implementation are built. Offline verification is passing. GitHub CI, one independent dashboard fixture, a credentialed live model call, and Agensi account submission remain external checkpoints.
+**Plan status:** local product implementation and package are built. The dashboard fixture is checked in, 37 local tests pass, and hosted CI passes on Python 3.10–3.14. A live model call, public service deployment, licensing choice, and Agensi account submission remain owner-controlled release decisions.
 
 ## Product outcome
 
@@ -19,7 +19,7 @@ The original baseline was commit `a21da36`; the current implementation includes 
 - CSV, row-level JSON, Markdown, versioned comparison JSON, Excel, PDF, and trend-chart outputs.
 - Public Python engine, company-family projections, and a local FastAPI service.
 - A Responses API agent with company, comparison, metric-family, and report tools.
-- 35 offline tests. The suite and offline cached SEC regression for six companies and 36 company-year rows pass; the latest run reported zero validation findings.
+- 37 offline tests. The suite and offline cached SEC regression for six companies and 36 company-year rows pass; the latest run reported zero validation findings.
 
 The six-company run is a useful regression check, but it does not replace a checked-in, independently reviewed reference fixture. Gross profit was unavailable for two companies in that cached run; those missing facts must stay explicit rather than being guessed.
 
@@ -67,7 +67,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 2 — Strengthen financial statement and SEC data validation
 
-**Status: Complete for current standard Company Facts inputs.** Validation now checks duplicate rows, issuer identifiers, filing metadata, direct fact accession/form/period/unit, annual duration completeness, amendments, balance-sheet and ratio consistency, fiscal-year gaps, gross profit, and free cash flow.
+**Status: Complete for current standard Company Facts inputs.** Validation now checks duplicate rows, issuer identifiers, filing metadata, direct fact accession/form/period/unit, conflicting fact detail, annual duration completeness, amendments, balance-sheet and ratio consistency, fiscal-year gaps, gross profit, and free cash flow.
 
 ### Work
 
@@ -76,7 +76,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - [x] Validate CIK/ticker identity, filing accession, report date, filing date, and selected fact accession/form against submissions.
 - [x] Validate monetary units and reporting currency. Never compare incompatible currencies or units without an explicit conversion policy.
 - [x] Detect incomplete annual periods, non-FY durations, and gaps between reported fiscal periods.
-- [ ] Detect duplicate and conflicting facts with enough detail to identify the tag, accession, unit, and period.
+- [x] Detect conflicting facts and include the tag, accession, USD unit, period, and candidate values in the warning.
 - [x] Cross-check gross profit against revenue minus cost of revenue when compatible facts exist.
 - [x] Validate free cash flow against operating cash flow and capital expenditure after the sign convention is established.
 - [x] Make amendment/restatement handling explicit: retain original values, identify later amendments, and warn when values could differ.
@@ -92,7 +92,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 3 — Expand automated testing and regression controls
 
-**Status: In progress.** 37 local tests cover the API-to-report path, service, agent tool loop, validation edge cases, and deterministic SEC fact selection. A regression fixture is now extracted from the separate dashboard PDF. CI is configured for Python 3.10–3.14; its hosted result for this newest commit remains open.
+**Status: Complete.** 37 local tests cover the API-to-report path, service, agent tool loop, validation edge cases, and deterministic SEC fact selection. An independent regression fixture is extracted from the separate dashboard PDF. The hosted CI matrix passes on Python 3.10–3.14.
 
 ### Work
 
@@ -199,7 +199,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 | Initial metric/validation/API expansion | Complete | Commit `a21da36`; 21 tests passed; six-company cached run produced 30 rows and zero validation findings |
 | Phase 1 complete | Complete | Growth/CAGR added; six-company, six-year cached run passed with zero findings |
 | Phase 2 complete | Complete | Identity, source, units, periods, amendments, and statement validation tested |
-| Phase 3 complete | In progress | 37 local tests including the dashboard PDF fixture; waiting for hosted CI on this commit |
+| Phase 3 complete | Complete | 37 local tests; GitHub Actions passed on Python 3.10–3.14 |
 | Phase 4 complete | Complete | Versioned schema, XLSX, PDF, and four charts; synthetic API-to-export test passes |
 | Phase 5 complete | Complete for local use | Reusable metric-family functions and bounded FastAPI service pass mock tests |
 | Phase 6 complete | Implemented; live smoke pending | Mocked Responses tool loop passes; a live call needs user credentials and confirmation of usage cost |
@@ -207,10 +207,10 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Immediate next actions
 
-1. Run the pushed GitHub Actions matrix and review results.
-2. Add the original Power BI comparison export when available; the existing report file is not in this checkout.
-3. Set `OPENAI_API_KEY` locally and run a live agent request only when ready to use the account.
-4. Review and submit the prepared Agensi ZIP in the creator account.
+1. Optionally run a live agent request after configuring an OpenAI key and accepting any usage charges.
+2. Choose a distribution license before allowing others to redistribute or install the engine.
+3. Sign in to Agensi, review the prepared listing and ZIP, and submit it for platform approval.
+4. Add authentication, rate limits, and deployment controls only if the API will be exposed outside loopback.
 
 ## Development log and open issues
 
@@ -227,9 +227,10 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** added an OpenAI Responses API agent with strict company-analysis, comparison, metric-family, and report-generation tools; response citations are appended from filing provenance. Mock tests passed; no live API call was made.
 - **2026-12-17:** checked Agensi's current skill packaging rules and prepared the `SKILL.md`, runner, reference, listing draft, and 3.8 KB ZIP. The local skill runner was exercised with six cached issuers and generated all expected report formats. The ZIP has not been submitted.
 - **2026-12-17:** added an independently sourced regression fixture from the Finance BI Dashboard PDF. The six-company local SEC cache matches each chosen fiscal period, revenue, net income, operating cash flow, assets, liabilities, margins, leverage, and combined cards within the PDF's displayed rounding. The clean-CI fixture test uses the normalized PDF values without requiring network access.
-- **2026-12-17:** final local verification passed 37 tests, including the cache-backed dashboard match, a 36-row analysis with zero validation findings, the package wheel build, and the skill runner. Hosted CI must run again after this commit.
+- **2026-12-17:** final local verification passed 37 tests, including the cache-backed dashboard match, a 36-row analysis with zero validation findings, the package wheel build, and the skill runner. GitHub Actions passed on Python 3.10–3.14 for commit `351f042`.
+- **2026-12-17:** expanded ambiguous-fact warnings to report tag, accession, unit, period, and conflicting candidate values; added assertions for those details.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
-- **Open:** GitHub Actions workflow is committed; the hosted run for the latest reference-fixture commit remains to be checked.
+- **Open:** re-run local tests and hosted CI after the detailed ambiguous-fact warning update.
 - **Open:** a live Responses API smoke test needs an OpenAI key in the local environment and the user to accept any associated usage charges.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
 - **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.

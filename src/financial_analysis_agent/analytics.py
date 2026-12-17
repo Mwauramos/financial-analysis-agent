@@ -117,7 +117,17 @@ def select_fact(
 
         unique_values = {candidate["val"] for candidate in candidates}
         if len(unique_values) > 1:
-            return None, f"Ambiguous values for {tag} in filing {filing['accession']}"
+            periods = sorted(
+                {
+                    f"{candidate.get('start', 'instant')}..{candidate.get('end', 'unknown')}"
+                    for candidate in candidates
+                }
+            )
+            values = ", ".join(str(value) for value in sorted(unique_values))
+            return None, (
+                f"Ambiguous facts: tag={tag}; accession={filing['accession']}; "
+                f"unit=USD; periods={', '.join(periods)}; values={values}"
+            )
         candidates.sort(key=lambda row: row.get("filed", ""), reverse=True)
         return candidates[0], None
     return None, f"No matching annual fact for any of: {', '.join(tags)}"
