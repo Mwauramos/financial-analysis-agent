@@ -45,8 +45,10 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ("net_profit_margin", row.get("net_income"), row.get("revenue")),
             ("gross_profit_margin", row.get("gross_profit"), row.get("revenue")),
             ("operating_cash_flow_margin", row.get("operating_cash_flow"), row.get("revenue")),
+            ("operating_profit_margin", row.get("operating_income"), row.get("revenue")),
             ("liabilities_to_assets", liabilities, assets),
             ("current_ratio", row.get("assets_current"), row.get("liabilities_current")),
+            ("cash_ratio", row.get("cash_and_cash_equivalents"), row.get("liabilities_current")),
         )
         for metric, numerator, denominator in expected_ratios:
             actual = row.get(metric)
@@ -61,6 +63,14 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             expected = numerator / denominator
             if abs(actual - expected) > max(1e-9, abs(expected) * 1e-6):
                 add(row, "ratio_recalculation_mismatch", f"{metric} does not match its source values.", "error")
+
+        working_capital = row.get("working_capital")
+        current_assets = row.get("assets_current")
+        current_liabilities = row.get("liabilities_current")
+        if current_assets is not None and current_liabilities is not None and working_capital is not None:
+            expected_working_capital = current_assets - current_liabilities
+            if abs(working_capital - expected_working_capital) > max(1e-9, abs(expected_working_capital) * 1e-6):
+                add(row, "working_capital_recalculation_mismatch", "working_capital does not match current assets minus current liabilities.", "error")
 
         if assets is not None and assets <= 0:
             add(row, "nonpositive_assets", "Total assets is not positive; asset-based ratios should be reviewed.")

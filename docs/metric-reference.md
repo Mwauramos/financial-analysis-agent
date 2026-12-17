@@ -70,6 +70,10 @@ These are coverage observations for the current reference set, not promises abou
 
 ## Sources and review notes
 
+### First implementation batch
+
+Operating profit margin, working capital, and cash ratio are implemented with the definitions above. On 2026-12-17, the offline six-company/five-year cached run produced 30 rows; all three metrics were populated in all 30 rows, with zero validation findings. This is evidence for the current cache and period selection only, not a coverage guarantee for other filings or issuers. The 21-test offline suite passed, and generated CSV, JSON, comparison JSON, and Markdown outputs were checked for the new fields and units.
+
 - SEC [EDGAR APIs](https://www.sec.gov/search-filings/edgar-application-programming-interfaces): Company Facts returns company concepts and facts by unit; SEC cautions that calendar frames approximate issuer fiscal periods. This project uses accession- and date-specific facts instead of frame aggregates.
 - SEC [XBRL glossary](https://www.sec.gov/data-research/structured-data/inline-xbrl/xbrl-glossary-terms): period type distinguishes instant from duration facts.
 - FASB [Consolidated and Nonconsolidated Entities implementation guide](https://xbrl.fasb.org/impguidance/CNE_TIG/consolidatedandnonconsolidatedentities_1.pdf): taxonomy concept labels and examples, including equity and interest-expense concepts.

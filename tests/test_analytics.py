@@ -100,12 +100,14 @@ class FactSelectionTests(unittest.TestCase):
             "RevenueFromContractWithCustomerExcludingAssessedTax": (200, duration),
             "NetIncomeLoss": (50, duration),
             "NetCashProvidedByUsedInOperatingActivities": (60, duration),
+            "OperatingIncomeLoss": (70, duration),
             "GrossProfit": (80, duration),
             "Assets": (300, instant),
             "Liabilities": (180, instant),
             "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": (120, instant),
             "AssetsCurrent": (120, instant),
             "LiabilitiesCurrent": (80, instant),
+            "CashAndCashEquivalentsAtCarryingValue": (40, instant),
         }
         for tag, (value, period) in values.items():
             companyfacts["facts"]["us-gaap"][tag] = {"units": {"USD": [{**period, "val": value}]}}
@@ -115,6 +117,9 @@ class FactSelectionTests(unittest.TestCase):
         self.assertEqual(row["net_profit_margin"], 0.25)
         self.assertEqual(row["liabilities_to_assets"], 0.6)
         self.assertEqual(row["current_ratio"], 1.5)
+        self.assertEqual(row["operating_profit_margin"], 0.35)
+        self.assertEqual(row["working_capital"], 40)
+        self.assertEqual(row["cash_ratio"], 0.5)
         self.assertEqual(row["fact_sources"]["revenue"]["tag"], "RevenueFromContractWithCustomerExcludingAssessedTax")
         self.assertEqual(row["warnings"], [])
 

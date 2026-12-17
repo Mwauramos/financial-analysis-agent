@@ -13,12 +13,14 @@ FLOW_TAGS = {
     ],
     "net_income": ["NetIncomeLoss"],
     "operating_cash_flow": ["NetCashProvidedByUsedInOperatingActivities"],
+    "operating_income": ["OperatingIncomeLoss"],
 }
 INSTANT_TAGS = {
     "total_assets": ["Assets"],
     "total_liabilities": ["Liabilities"],
     "assets_current": ["AssetsCurrent"],
     "liabilities_current": ["LiabilitiesCurrent"],
+    "cash_and_cash_equivalents": ["CashAndCashEquivalentsAtCarryingValue"],
 }
 EQUITY_TAGS = [
     "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
@@ -170,14 +172,30 @@ def analyze_filing(
     liabilities = values["total_liabilities"]
     current_assets = values["assets_current"]
     current_liabilities = values["liabilities_current"]
+    cash = values["cash_and_cash_equivalents"]
+    operating_income = values["operating_income"]
     values["net_profit_margin"] = net_income / revenue if revenue not in (None, 0) and net_income is not None else None
     values["gross_profit_margin"] = values["gross_profit"] / revenue if revenue not in (None, 0) and values["gross_profit"] is not None else None
     values["operating_cash_flow_margin"] = values["operating_cash_flow"] / revenue if revenue not in (None, 0) and values["operating_cash_flow"] is not None else None
+    values["operating_profit_margin"] = operating_income / revenue if revenue not in (None, 0) and operating_income is not None else None
     values["liabilities_to_assets"] = liabilities / assets if assets not in (None, 0) and liabilities is not None else None
     values["current_ratio"] = current_assets / current_liabilities if current_liabilities not in (None, 0) and current_assets is not None else None
+    values["working_capital"] = current_assets - current_liabilities if current_assets is not None and current_liabilities is not None else None
+    values["cash_ratio"] = cash / current_liabilities if cash is not None and current_liabilities not in (None, 0) else None
+
+    if values["working_capital"] is not None:
+        sources["working_capital"] = {
+            "calculation": "assets_current - liabilities_current",
+            "inputs": ["assets_current", "liabilities_current"],
+            "unit": "USD",
+            "end": filing["report_date"],
+            "accn": filing["accession"],
+        }
 
     if values["current_ratio"] is None:
         warnings.append("current_ratio: current assets or current liabilities unavailable")
+    if values["cash_ratio"] is None:
+        warnings.append("cash_ratio: cash and cash equivalents or nonzero current liabilities unavailable")
 
     accession_compact = filing["accession"].replace("-", "")
     cik_compact = str(int(issuer["cik"]))

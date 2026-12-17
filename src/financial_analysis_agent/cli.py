@@ -24,12 +24,12 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
 
     columns = [
         "ticker", "company", "cik", "fiscal_year", "period_end", "form", "filed_date",
-        "accession", "revenue", "net_income", "operating_cash_flow", "total_assets",
+        "accession", "revenue", "net_income", "operating_cash_flow", "operating_income", "total_assets",
         "gross_profit", "total_liabilities", "total_equity", "net_profit_margin",
-        "gross_profit_margin", "operating_cash_flow_margin", "liabilities_to_assets",
-        "current_ratio", "revenue_growth", "revenue_growth_from_period_end",
+        "gross_profit_margin", "operating_cash_flow_margin", "operating_profit_margin", "liabilities_to_assets",
+        "current_ratio", "working_capital", "cash_ratio", "revenue_growth", "revenue_growth_from_period_end",
         "net_income_growth", "net_income_growth_from_period_end", "return_on_assets",
-        "assets_current", "liabilities_current", "validation_warnings", "validation_findings",
+        "assets_current", "liabilities_current", "cash_and_cash_equivalents", "validation_warnings", "validation_findings",
         "filing_url", "fact_sources", "warnings",
     ]
     with csv_path.open("w", newline="", encoding="utf-8-sig") as stream:
@@ -50,8 +50,8 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
         "Values are from SEC 10-K filings. Fiscal years follow each company’s own year-end.",
         "Liabilities to assets is a broad leverage proxy, not a debt-only ratio.",
         "",
-        "| Company | FY | Period end | Revenue (USD) | Revenue growth vs prior available filing | Gross margin | Net margin | OCF margin | ROA | Liabilities / assets | Current ratio | Filing |",
-        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Company | FY | Period end | Revenue (USD) | Revenue growth vs prior available filing | Gross margin | Operating margin | Net margin | OCF margin | ROA | Liabilities / assets | Current ratio | Cash ratio | Working capital (USD) | Filing |",
+        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for row in rows:
         fmt = lambda value, digits=2: "—" if value is None else f"{value:,.{digits}f}"
@@ -59,10 +59,10 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
         lines.append(
             f"| {row['company']} ({row['ticker'] or row['cik']}) | {row['fiscal_year']} | "
             f"{row['period_end']} | {fmt(row.get('revenue'))} | {pct(row.get('revenue_growth'))} | "
-            f"{pct(row.get('gross_profit_margin'))} | {pct(row.get('net_profit_margin'))} | "
+            f"{pct(row.get('gross_profit_margin'))} | {pct(row.get('operating_profit_margin'))} | {pct(row.get('net_profit_margin'))} | "
             f"{pct(row.get('operating_cash_flow_margin'))} | {pct(row.get('return_on_assets'))} | "
             f"{pct(row.get('liabilities_to_assets'))} | "
-            f"{fmt(row['current_ratio'])} | [10-K]({row['filing_url']}) |"
+            f"{fmt(row['current_ratio'])} | {fmt(row.get('cash_ratio'))} | {fmt(row.get('working_capital'))} | [10-K]({row['filing_url']}) |"
         )
         if row["warnings"]:
             lines.append(f"\n**Data notes for {row['company']} FY{row['fiscal_year']}:** " + "; ".join(row["warnings"]))

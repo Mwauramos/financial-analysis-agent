@@ -43,9 +43,12 @@ Metric selection is issuer- and period-specific. Select one fact for a concept; 
 | Total equity | `StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest`; fallback `StockholdersEquity` | Instant value at fiscal year end, retained for balance-sheet checks. |
 | Net profit margin | Revenue and net income | `Net income / Revenue`. Return missing if revenue is zero or unavailable. |
 | Gross profit margin | Revenue and gross profit | `Gross profit / Revenue`. |
+| Operating profit margin | `OperatingIncomeLoss` and revenue | `Operating income / Revenue`. This is not EBITDA margin. |
 | Operating cash flow margin | Revenue and operating cash flow | `Operating cash flow / Revenue`. |
 | Liabilities to assets | Total liabilities and total assets | `Total liabilities / Total assets`. This is a broad balance-sheet leverage proxy, not a debt-only ratio. Do not label it “Debt to Assets.” |
 | Current ratio | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets / Current liabilities`. This is a new metric beyond the existing dashboard; include only when both annual facts are available and comparable. |
+| Working capital | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets - Current liabilities`. Negative values are valid. |
+| Cash ratio | `CashAndCashEquivalentsAtCarryingValue` and `LiabilitiesCurrent` | `Cash and cash equivalents / Current liabilities`. This cash-only definition does not add marketable securities. |
 | Revenue growth | Revenue in adjacent available company-year rows | `(Current revenue - previous revenue) / abs(previous revenue)`. Include the two fiscal period ends; do not imply missing years were observed. |
 | Net income growth | Net income in adjacent available company-year rows | `(Current net income - previous net income) / abs(previous net income)`. Missing if the prior value is zero or either value is unavailable. |
 | Return on assets | Net income and current/prior total assets | `Net income / average(current and previous period-end assets)`. Missing when either asset value is unavailable. |
