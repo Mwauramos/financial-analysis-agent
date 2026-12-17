@@ -43,16 +43,16 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 - [x] Audit current metric selection, formulas, fiscal periods, and source capture.
 - [x] Add gross profit margin, operating cash flow margin, revenue growth, net income growth, and return on average assets where inputs exist.
-- [ ] Add operating profit margin using a documented operating-income concept map.
-- [ ] Add return on equity using average equity and a documented zero/negative-equity rule.
-- [ ] Add working capital and quick ratio. Define cash-equivalent and receivables concepts before implementation.
-- [ ] Add cash ratio only where cash and current-liability facts are comparable.
-- [ ] Add debt-to-equity, keeping interest-bearing debt distinct from total liabilities.
-- [ ] Add interest coverage only when a consistent earnings-before-interest-and-tax and interest-expense definition is available.
-- [ ] Add free cash flow, free-cash-flow margin, operating-cash-flow-to-net-income, and capital expenditure analysis. Document expenditure sign normalization.
-- [ ] Add asset and operating-cash-flow growth.
-- [ ] Add three-year and five-year CAGR only with sufficient nonzero endpoints and a clearly stated period basis.
-- [ ] Create a metric reference containing formula, input concepts/tags, unit, instant or duration period, missing-data rule, source, and known limitations.
+- [ ] Implement operating profit margin using the documented `OperatingIncomeLoss` map.
+- [ ] Implement return on equity using average equity and the documented zero/negative-equity rule.
+- [ ] Implement working capital and strict quick ratio using the documented components and missing-input rule.
+- [ ] Implement cash ratio only where cash and current-liability facts are comparable.
+- [ ] Implement long-term debt-to-equity, keeping interest-bearing debt distinct from total liabilities.
+- [ ] Implement operating-income-to-interest coverage only where both annual facts match the selected filing.
+- [ ] Implement free cash flow, free-cash-flow margin, operating-cash-flow-to-net-income, and capex analysis with the documented sign rule.
+- [ ] Implement asset and operating-cash-flow growth.
+- [ ] Implement three-year and five-year CAGR only with sufficient nonzero endpoints and a complete consecutive series.
+- [x] Create the metric reference with formulas, input concepts/tags, units, instant or duration periods, missing-data rules, sources, and known limitations.
 
 ### Acceptance gate
 
@@ -201,15 +201,14 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Immediate next actions
 
-1. Complete the Phase 1 metric inventory and definitions before coding the next metric family.
-2. Decide documented SEC concept maps and missing-data rules for operating income, equity, quick assets, cash, debt, interest expense, and capital expenditure.
-3. Implement the next metric family in small batches, with fixtures and output-schema updates for each batch.
-4. Re-run the 21 offline tests and the six-company cached regression after each batch; document missing concepts rather than forcing coverage.
-5. Update this plan and README at each accepted milestone, then commit and push.
+1. Implement the documented metric families in small batches, with fixtures and output-schema updates for each batch.
+2. Re-run the offline tests and six-company cached regression after each batch; document missing concepts rather than forcing coverage.
+3. Update this plan and README at each accepted milestone, then commit and push.
 
 ## Development log and open issues
 
 - **2026-12-17:** audited the current repository and wrote this staged plan. Confirmed 21 offline tests pass and a cached SEC run returns 30 company-year rows for six companies with zero validation findings.
+- **2026-12-17:** documented Phase 1 formulas, concept maps, period types, missing-data rules, and observed cached-tag coverage in `docs/metric-reference.md`. No calculation code changed in this step.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
 - **Open:** no checked-in dashboard reference fixture or GitHub Actions workflow yet.
 - **Open:** FastAPI, AI orchestration, conversational UI, charts/Excel/PDF, and Agensi packaging are not implemented.
