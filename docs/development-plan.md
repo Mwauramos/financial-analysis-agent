@@ -92,13 +92,14 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 3 — Expand automated testing and regression controls
 
-**Status: In progress.** 35 offline tests cover the API-to-report path, service, agent tool loop, validation edge cases, and deterministic SEC fact selection. CI is configured for Python 3.10–3.14. An independently verified dashboard fixture and actual hosted CI result remain open.
+**Status: In progress.** 37 local tests cover the API-to-report path, service, agent tool loop, validation edge cases, and deterministic SEC fact selection. A regression fixture is now extracted from the separate dashboard PDF. CI is configured for Python 3.10–3.14; its hosted result for this newest commit remains open.
 
 ### Work
 
 - [x] Cover deterministic fact selection, conflicting/missing facts, ratio edge cases, CAGR/growth, identity/units/durations, amendments, and report export.
 - [x] Add end-to-end tests from API analysis through comparison/report files, and service/agent tests with injected clients.
-- [ ] Add an independently verified six-company Power BI fixture, retaining metric definitions and period dates; the original PBIX/export is not present in this checkout, so values must not be guessed.
+- [x] Add an independently reviewed six-company reference fixture from the dashboard PDF, retaining fiscal periods, units, values, and source filing links.
+- [x] Compare local cached SEC engine results with dashboard row values and combined KPI cards to the PDF's displayed rounding precision.
 - [x] Add tests for unavailable and conflicting XBRL facts, units, amendments, and archive submission histories.
 - [x] Add GitHub Actions to run supported Python versions and the offline test suite on pushes and pull requests.
 - [x] Document the exact test command and CI matrix in README.
@@ -107,7 +108,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 - All supported offline tests pass from a clean checkout without SEC network access or secrets.
 - CI passes on the default branch.
-- Reference differences are reviewed and explained; tests do not force unlike definitions to match.
+- Reference differences are reviewed and explained; tests do not force unlike definitions to match. The cache-backed dashboard match test skips in clean CI because SEC responses are not bundled.
 
 ## Phase 4 — Complete structured comparison and reporting outputs
 
@@ -198,7 +199,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 | Initial metric/validation/API expansion | Complete | Commit `a21da36`; 21 tests passed; six-company cached run produced 30 rows and zero validation findings |
 | Phase 1 complete | Complete | Growth/CAGR added; six-company, six-year cached run passed with zero findings |
 | Phase 2 complete | Complete | Identity, source, units, periods, amendments, and statement validation tested |
-| Phase 3 complete | In progress | 35 tests and CI workflow; independent Power BI reference fixture and hosted CI run remain |
+| Phase 3 complete | In progress | 37 local tests including the dashboard PDF fixture; waiting for hosted CI on this commit |
 | Phase 4 complete | Complete | Versioned schema, XLSX, PDF, and four charts; synthetic API-to-export test passes |
 | Phase 5 complete | Complete for local use | Reusable metric-family functions and bounded FastAPI service pass mock tests |
 | Phase 6 complete | Implemented; live smoke pending | Mocked Responses tool loop passes; a live call needs user credentials and confirmation of usage cost |
@@ -225,10 +226,11 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** added reusable metric-family projections and a local FastAPI service with input limits and structured failure statuses. Service endpoint tests passed.
 - **2026-12-17:** added an OpenAI Responses API agent with strict company-analysis, comparison, metric-family, and report-generation tools; response citations are appended from filing provenance. Mock tests passed; no live API call was made.
 - **2026-12-17:** checked Agensi's current skill packaging rules and prepared the `SKILL.md`, runner, reference, listing draft, and 3.8 KB ZIP. The local skill runner was exercised with six cached issuers and generated all expected report formats. The ZIP has not been submitted.
-- **2026-12-17:** final local verification passed 35 tests, a 36-row cached analysis with zero validation findings, the package wheel build, and the skill runner. Hosted CI remains to be checked after push.
+- **2026-12-17:** added an independently sourced regression fixture from the Finance BI Dashboard PDF. The six-company local SEC cache matches each chosen fiscal period, revenue, net income, operating cash flow, assets, liabilities, margins, leverage, and combined cards within the PDF's displayed rounding. The clean-CI fixture test uses the normalized PDF values without requiring network access.
+- **2026-12-17:** final local verification passed 37 tests, including the cache-backed dashboard match, a 36-row analysis with zero validation findings, the package wheel build, and the skill runner. Hosted CI must run again after this commit.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
-- **Open:** no independently verified Power BI reference fixture; the source PBIX/export is absent from this checkout.
-- **Open:** GitHub Actions workflow is committed but requires the hosted run to finish successfully.
+- **Open:** GitHub Actions workflow is committed; the hosted run for the latest reference-fixture commit remains to be checked.
 - **Open:** a live Responses API smoke test needs an OpenAI key in the local environment and the user to accept any associated usage charges.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
+- **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
 - **Open:** authentication, rate limiting, and deployment configuration are required before exposing the local API outside loopback.

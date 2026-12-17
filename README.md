@@ -46,6 +46,8 @@ python -m unittest discover -s tests -v
 
 GitHub Actions runs this offline suite on Python 3.10 through 3.14 for pushes to `main` and pull requests. It needs no SEC network access or API credentials.
 
+The six-company regression baseline is in [`tests/fixtures/finance_bi_dashboard_reference.json`](tests/fixtures/finance_bi_dashboard_reference.json), transcribed from the separate dashboard PDF. A cache-backed test compares selected SEC periods and combined KPI values locally; it skips in clean CI because SEC cache files are deliberately not bundled.
+
 ## Reusable Python interface
 
 Applications, notebooks, and agent tools can call the same analysis functions without invoking the command line or writing files:
