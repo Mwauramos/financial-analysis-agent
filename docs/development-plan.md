@@ -133,7 +133,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 5 — Build the reusable analysis service interface
 
-**Status: Complete for a local service.** Shared Python functions expose analysis and metric families; a bounded local FastAPI service provides health, analysis, family, and comparison endpoints with OpenAPI docs and structured failure status.
+**Status: Local service complete; public deployment prepared but not created.** Shared Python functions expose analysis and metric families. Production mode now requires bearer authentication, applies per-token rate limits and smaller request caps, and has a Render Blueprint and deployment guide.
 
 ### Work
 
@@ -143,7 +143,9 @@ The six-company run is a useful regression check, but it does not replace a chec
 - [x] Define validated typed request models and stable success/result shapes; row output follows schema version 1.
 - [x] Add FastAPI endpoints, input limits, OpenAPI docs, and explicit 422/502 errors.
 - [x] Add service tests for valid requests, invalid input, limits, and SEC failures; SEC client tests cover timeout/network failures.
-- [ ] Add authentication, rate limits, and deployment configuration before exposing it publicly. The service is intended to bind to loopback until then.
+- [x] Require a generated bearer token in production and fail closed if it is missing.
+- [x] Add a synchronized in-memory request limiter and stricter public request caps for the single-instance deployment.
+- [x] Prepare a Render Blueprint, health check, CI-gated auto-deploy, secret configuration, and deployment guide. No paid service has been created.
 
 ### Acceptance gate
 
@@ -201,15 +203,15 @@ The six-company run is a useful regression check, but it does not replace a chec
 | Phase 2 complete | Complete | Identity, source, units, periods, amendments, and statement validation tested |
 | Phase 3 complete | Complete | 37 local tests; GitHub Actions passed on Python 3.10–3.14 |
 | Phase 4 complete | Complete | Versioned schema, XLSX, PDF, and four charts; synthetic API-to-export test passes |
-| Phase 5 complete | Complete for local use | Reusable metric-family functions and bounded FastAPI service pass mock tests |
+| Phase 5 complete | Public deployment prepared; not deployed | Production auth/rate limits tested; Render Blueprint targets Singapore and a paid $7/month instance |
 | Phase 6 complete | Complete for API connectivity; finance tool flow mocked | Live Responses call succeeded; analysis and comparison tool paths are covered by mocked tests |
 | Phase 7 complete | Package ready; not submitted | ZIP and listing draft are prepared; creator account, submission, and human approval are external |
 
 ## Immediate next actions
 
-1. Choose a distribution license before allowing others to redistribute or install the engine.
-2. Sign in to Agensi, review the prepared listing and ZIP, and submit it for platform approval.
-3. Add authentication, rate limits, and deployment controls only if the API will be exposed outside loopback.
+1. Confirm the recommended MIT license before I add it to the repository and rebuild the skill ZIP.
+2. Sign in to Agensi, review the prepared listing and ZIP, choose free or paid pricing, and submit it for platform approval.
+3. Connect the Render Blueprint and confirm the displayed monthly charge before creating the public API service.
 
 ## Development log and open issues
 
@@ -231,6 +233,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
 - **2026-12-17:** verified the detailed ambiguous-fact warning locally with all 37 tests passing; GitHub Actions passed on Python 3.10–3.14 for commit `8619215`.
 - **2026-12-17:** user approved one short live AI check; the Responses API call succeeded using the key from the Desktop `zenik-keys.txt`. The key was loaded into a temporary process environment and not written to the repository. The live check tested model connectivity only; mock tests cover financial tool calls.
+- **2026-12-17:** prepared production API controls: required bearer token, per-token request throttling, five-company/five-year cap, and fail-closed production configuration. Added a Render Blueprint and deployment guide; no cloud service was created and no hosting charges were incurred.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
 - **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
-- **Open:** authentication, rate limiting, and deployment configuration are required before exposing the local API outside loopback.
+- **Open:** deploy the Render Blueprint only after the owner reviews the $7/month compute plan and supplies the SEC contact value in Render.

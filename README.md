@@ -79,7 +79,11 @@ The assistant cites filing links and fiscal periods, discloses mismatched report
 
 ## Local API
 
-The FastAPI service exposes `GET /health`, `POST /analysis`, `POST /analysis/{family}`, and `POST /comparison`. It limits requests to 20 identifiers and 10 years and serves an OpenAPI page at `/docs`. Keep it bound to `127.0.0.1`; authentication, network rate limiting, and production deployment controls are not configured.
+The FastAPI service exposes `GET /health`, `POST /analysis`, `POST /analysis/{family}`, and `POST /comparison`. Local use allows up to 20 identifiers and 10 years. When `APP_ENV=production`, the API fails closed unless `API_ACCESS_TOKEN` is set, requires bearer authentication on data routes, applies a 10-request-per-minute limit, and caps requests at five companies and five years. Keep local use bound to `127.0.0.1`.
+
+## Public API deployment
+
+A Render Blueprint is prepared in [`render.yaml`](render.yaml), with bearer-token authentication, request limits, health checks, and deployment only after GitHub checks pass. See the [deployment guide](docs/deployment-render.md) for setup and current cost details. It is not deployed yet; creating the service requires your Render account and approval of the displayed compute charges.
 
 ## Agensi skill package
 

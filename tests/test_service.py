@@ -49,6 +49,45 @@ class LocalServiceTests(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertIn("SEC data retrieval failed", response.json()["detail"])
 
+    def test_public_mode_requires_bearer_auth_limits_requests_and_caps_work(self):
+        calls = []
+
+        def analyzer(identifiers, *, years, as_of_date):
+            calls.append((identifiers, years))
+            return []
+
+        client = TestClient(
+            create_app(
+                analyzer,
+                access_token="test-token",
+                require_auth=True,
+                rate_limit=3,
+                max_public_identifiers=2,
+                max_public_years=5,
+            )
+        )
+        self.assertEqual(client.get("/health").status_code, 200)
+        self.assertEqual(client.post("/analysis", json={"identifiers": ["ABC"]}).status_code, 401)
+        headers = {"Authorization": "Bearer test-token"}
+        too_many_companies = client.post(
+            "/analysis", json={"identifiers": ["ABC", "DEF", "GHI"]}, headers=headers
+        )
+        self.assertEqual(too_many_companies.status_code, 422)
+        too_many_years = client.post(
+            "/analysis", json={"identifiers": ["ABC"], "years": 6}, headers=headers
+        )
+        self.assertEqual(too_many_years.status_code, 422)
+        successful = client.post("/analysis", json={"identifiers": ["ABC"]}, headers=headers)
+        self.assertEqual(successful.status_code, 200)
+        limited = client.post("/analysis", json={"identifiers": ["ABC"]}, headers=headers)
+        self.assertEqual(limited.status_code, 429)
+        self.assertTrue(limited.headers.get("Retry-After"))
+        self.assertEqual(calls, [(["ABC"], 5)])
+
+    def test_public_mode_fails_closed_without_a_token(self):
+        with self.assertRaisesRegex(RuntimeError, "API_ACCESS_TOKEN is required"):
+            create_app(require_auth=True)
+
 
 if __name__ == "__main__":
     unittest.main()
