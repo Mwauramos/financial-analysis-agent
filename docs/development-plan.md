@@ -153,11 +153,11 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 6 — Integrate OpenAI and build the AI agent
 
-**Status: Implemented; live account call not run.** The Responses API tool loop, CLI, four deterministic tools, citation fallback, and mocked tests are present. A live call needs the user's own API credentials and may incur usage charges.
+**Status: Implemented; live API connectivity verified.** The Responses API tool loop, CLI, four deterministic tools, citation fallback, and mocked tool-flow tests are present. A short live request using the user's key received the expected response. The live check did not request SEC analysis or invoke an analysis tool.
 
 ### Work
 
-- [ ] Verify a user-provided API key and selected model by running a live call after the user configures credentials and accepts the associated use cost.
+- [x] Verify the user-provided API key and configured model with one short live Responses API call after the user approved possible usage charges.
 - [x] Read credentials from environment variables and provide a safe `.env.example`; `.env` is ignored by Git.
 - [x] Define analysis, comparison, metric-family, and report-generation tools with strict argument schemas and request limits.
 - [x] Implement Responses API orchestration; calculations remain deterministic Python outputs.
@@ -202,15 +202,14 @@ The six-company run is a useful regression check, but it does not replace a chec
 | Phase 3 complete | Complete | 37 local tests; GitHub Actions passed on Python 3.10–3.14 |
 | Phase 4 complete | Complete | Versioned schema, XLSX, PDF, and four charts; synthetic API-to-export test passes |
 | Phase 5 complete | Complete for local use | Reusable metric-family functions and bounded FastAPI service pass mock tests |
-| Phase 6 complete | Implemented; live smoke pending | Mocked Responses tool loop passes; a live call needs user credentials and confirmation of usage cost |
+| Phase 6 complete | Complete for API connectivity; finance tool flow mocked | Live Responses call succeeded; analysis and comparison tool paths are covered by mocked tests |
 | Phase 7 complete | Package ready; not submitted | ZIP and listing draft are prepared; creator account, submission, and human approval are external |
 
 ## Immediate next actions
 
-1. Optionally run a live agent request after configuring an OpenAI key and accepting any usage charges.
-2. Choose a distribution license before allowing others to redistribute or install the engine.
-3. Sign in to Agensi, review the prepared listing and ZIP, and submit it for platform approval.
-4. Add authentication, rate limits, and deployment controls only if the API will be exposed outside loopback.
+1. Choose a distribution license before allowing others to redistribute or install the engine.
+2. Sign in to Agensi, review the prepared listing and ZIP, and submit it for platform approval.
+3. Add authentication, rate limits, and deployment controls only if the API will be exposed outside loopback.
 
 ## Development log and open issues
 
@@ -231,7 +230,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** expanded ambiguous-fact warnings to report tag, accession, unit, period, and conflicting candidate values; added assertions for those details.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
 - **2026-12-17:** verified the detailed ambiguous-fact warning locally with all 37 tests passing; GitHub Actions passed on Python 3.10–3.14 for commit `8619215`.
-- **Open:** a live Responses API smoke test needs an OpenAI key in the local environment and the user to accept any associated usage charges.
+- **2026-12-17:** user approved one short live AI check; the Responses API call succeeded using the key from the Desktop `zenik-keys.txt`. The key was loaded into a temporary process environment and not written to the repository. The live check tested model connectivity only; mock tests cover financial tool calls.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
 - **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
 - **Open:** authentication, rate limiting, and deployment configuration are required before exposing the local API outside loopback.
