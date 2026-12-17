@@ -24,6 +24,8 @@ EQUITY_TAGS = [
     "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     "StockholdersEquity",
 ]
+FLOW_TAGS["gross_profit"] = ["GrossProfit"]
+INSTANT_TAGS["total_equity"] = EQUITY_TAGS
 
 
 def annual_filings(submissions: dict[str, Any], years: int, as_of_date: date) -> list[dict[str, Any]]:
@@ -169,6 +171,8 @@ def analyze_filing(
     current_assets = values["assets_current"]
     current_liabilities = values["liabilities_current"]
     values["net_profit_margin"] = net_income / revenue if revenue not in (None, 0) and net_income is not None else None
+    values["gross_profit_margin"] = values["gross_profit"] / revenue if revenue not in (None, 0) and values["gross_profit"] is not None else None
+    values["operating_cash_flow_margin"] = values["operating_cash_flow"] / revenue if revenue not in (None, 0) and values["operating_cash_flow"] is not None else None
     values["liabilities_to_assets"] = liabilities / assets if assets not in (None, 0) and liabilities is not None else None
     values["current_ratio"] = current_assets / current_liabilities if current_liabilities not in (None, 0) and current_assets is not None else None
 

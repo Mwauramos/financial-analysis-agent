@@ -100,8 +100,10 @@ class FactSelectionTests(unittest.TestCase):
             "RevenueFromContractWithCustomerExcludingAssessedTax": (200, duration),
             "NetIncomeLoss": (50, duration),
             "NetCashProvidedByUsedInOperatingActivities": (60, duration),
+            "GrossProfit": (80, duration),
             "Assets": (300, instant),
             "Liabilities": (180, instant),
+            "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": (120, instant),
             "AssetsCurrent": (120, instant),
             "LiabilitiesCurrent": (80, instant),
         }
@@ -132,6 +134,12 @@ class FactSelectionTests(unittest.TestCase):
         self.assertEqual(row["total_liabilities"], 180)
         self.assertEqual(row["fact_sources"]["total_liabilities"]["equity_value"], 120)
         self.assertFalse(any("total_liabilities:" in warning for warning in row["warnings"]))
+
+    def test_missing_flow_fact_is_null_and_has_a_specific_warning(self):
+        filing = {"accession": "annual", "form": "10-K", "report_date": "2024-12-31"}
+        fact, warning = select_fact({"facts": {"us-gaap": {}}}, ["Revenue"], filing, instant=False)
+        self.assertIsNone(fact)
+        self.assertIn("No matching annual fact", warning)
 
 
 if __name__ == "__main__":

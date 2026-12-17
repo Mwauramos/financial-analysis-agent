@@ -7,7 +7,7 @@ The project is separate from [`finance-bi-dashboard`](https://github.com/Mwauram
 ## Current scope
 
 - The five most recent available annual 10-K filings per issuer, using each issuer’s fiscal calendar.
-- Revenue, net income, operating cash flow, assets, liabilities, net profit margin, liabilities-to-assets, and current ratio where facts are available.
+- Revenue, gross profit, net income, operating cash flow, assets, liabilities, equity, gross and net margins, operating-cash-flow margin, liabilities-to-assets, current ratio, revenue/net-income growth, and return on average assets where facts are available.
 - SEC filing links, selected XBRL tags, accession numbers, and warnings in the outputs.
 - Explicit missing values rather than filling gaps with zero.
 
@@ -22,13 +22,28 @@ $env:SEC_USER_AGENT = "Financial Analysis Agent your.email@example.com"
 python -m src.financial_analysis_agent MSFT AAPL AMZN --years 5
 ```
 
-The first run downloads the SEC ticker list, submission histories, and company facts. JSON responses are cached under `data/cache/sec/`. The command writes `output/company_analysis.csv`, `output/company_analysis.json`, and `output/company_analysis.md`.
+The first run downloads the SEC ticker list, submission histories, and company facts. JSON responses are cached under `data/cache/sec/`. The command writes `output/company_analysis.csv`, `output/company_analysis.json`, and `output/company_analysis.md`. It also writes `output/comparison_summary.json`, a structured company-level view with each issuer's history, latest available metrics, first-to-last changes where at least two values exist, metric leaders, coverage counts, and data-validation findings. Latest filings are not aligned to a common date, and the summary labels this caveat explicitly.
 
 Run the offline calculation checks with:
 
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+## Reusable Python interface
+
+Applications, notebooks, and agent tools can call the same analysis functions without invoking the command line or writing files:
+
+```python
+from datetime import date
+from pathlib import Path
+from src.financial_analysis_agent import analyze_companies, write_analysis
+
+rows = analyze_companies(["MSFT", "AAPL"], years=5, as_of_date=date(2026, 12, 17))
+write_analysis(rows, Path("output"))
+```
+
+`analyze_companies` returns company-year dictionaries with trend metrics and validation findings. It accepts an optional configured SEC client for reuse or test injection.
 
 ## Initial validation against the dashboard
 

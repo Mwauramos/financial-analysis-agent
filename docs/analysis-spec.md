@@ -37,11 +37,18 @@ Metric selection is issuer- and period-specific. Select one fact for a concept; 
 | Revenue | `RevenueFromContractWithCustomerExcludingAssessedTax`; fallback `Revenues` | Use the first available concept in that order for that company-year. This preserves the dashboard’s known tag handling and prevents double counting when both are present. If neither is available, return missing and flag for concept-map review. |
 | Net income | `NetIncomeLoss` | Annual reported net income. |
 | Operating cash flow | `NetCashProvidedByUsedInOperatingActivities` | Annual net cash provided by / used in operating activities. |
+| Gross profit | `GrossProfit` | Annual gross profit; missing when the issuer does not report this standard concept. |
 | Total assets | `Assets` | Instant value at fiscal year end. |
 | Total liabilities | `Liabilities`; fallback `Assets - equity` | For fallback, use equity including noncontrolling interest when present, otherwise `StockholdersEquity`. Both operands must be for the same issuer, accession, unit, and period end. |
+| Total equity | `StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest`; fallback `StockholdersEquity` | Instant value at fiscal year end, retained for balance-sheet checks. |
 | Net profit margin | Revenue and net income | `Net income / Revenue`. Return missing if revenue is zero or unavailable. |
+| Gross profit margin | Revenue and gross profit | `Gross profit / Revenue`. |
+| Operating cash flow margin | Revenue and operating cash flow | `Operating cash flow / Revenue`. |
 | Liabilities to assets | Total liabilities and total assets | `Total liabilities / Total assets`. This is a broad balance-sheet leverage proxy, not a debt-only ratio. Do not label it “Debt to Assets.” |
 | Current ratio | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets / Current liabilities`. This is a new metric beyond the existing dashboard; include only when both annual facts are available and comparable. |
+| Revenue growth | Revenue in adjacent available company-year rows | `(Current revenue - previous revenue) / abs(previous revenue)`. Include the two fiscal period ends; do not imply missing years were observed. |
+| Net income growth | Net income in adjacent available company-year rows | `(Current net income - previous net income) / abs(previous net income)`. Missing if the prior value is zero or either value is unavailable. |
+| Return on assets | Net income and current/prior total assets | `Net income / average(current and previous period-end assets)`. Missing when either asset value is unavailable. |
 
 Ratios are returned as decimals and formatted as percentages only for presentation. Monetary values are returned in the source unit with an explicit unit label. Missing facts remain null; they are never converted to zero.
 
@@ -64,6 +71,8 @@ For each company-year, preserve:
 - calculated metrics and explicit data-quality warnings.
 
 The first version produces a CSV/JSON comparison table and a Markdown summary. Charts and conversational responses consume these engine outputs; they do not recalculate financial facts independently.
+
+The Python API exposes the same analysis as the CLI through `analyze_companies` and `write_analysis`. Cross-row validation checks duplicate issuer-period rows, required provenance, balance-sheet identity when equity is available, and ratio calculations. Findings are returned as structured data and do not silently alter SEC values.
 
 ## Validation basis and known limits
 
