@@ -49,6 +49,7 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ("liabilities_to_assets", liabilities, assets),
             ("current_ratio", row.get("assets_current"), row.get("liabilities_current")),
             ("cash_ratio", row.get("cash_and_cash_equivalents"), row.get("liabilities_current")),
+            ("quick_ratio", row.get("quick_assets"), row.get("liabilities_current")),
         )
         for metric, numerator, denominator in expected_ratios:
             actual = row.get(metric)
@@ -71,6 +72,16 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             expected_working_capital = current_assets - current_liabilities
             if abs(working_capital - expected_working_capital) > max(1e-9, abs(expected_working_capital) * 1e-6):
                 add(row, "working_capital_recalculation_mismatch", "working_capital does not match current assets minus current liabilities.", "error")
+
+        equity_return = row.get("return_on_equity")
+        equity_return_source = (row.get("fact_sources") or {}).get("return_on_equity") or {}
+        average_equity = equity_return_source.get("average_equity")
+        income = row.get("net_income")
+        if equity_return is not None and isinstance(average_equity, (int, float)):
+            if average_equity <= 0:
+                add(row, "return_on_equity_nonpositive_average_equity", "return_on_equity has a value despite zero or negative average equity.", "error")
+            elif income is not None and abs(equity_return - income / average_equity) > max(1e-9, abs(income / average_equity) * 1e-6):
+                add(row, "return_on_equity_recalculation_mismatch", "return_on_equity does not match net income divided by average equity.", "error")
 
         if assets is not None and assets <= 0:
             add(row, "nonpositive_assets", "Total assets is not positive; asset-based ratios should be reviewed.")

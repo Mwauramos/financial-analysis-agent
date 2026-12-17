@@ -49,9 +49,11 @@ Metric selection is issuer- and period-specific. Select one fact for a concept; 
 | Current ratio | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets / Current liabilities`. This is a new metric beyond the existing dashboard; include only when both annual facts are available and comparable. |
 | Working capital | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets - Current liabilities`. Negative values are valid. |
 | Cash ratio | `CashAndCashEquivalentsAtCarryingValue` and `LiabilitiesCurrent` | `Cash and cash equivalents / Current liabilities`. This cash-only definition does not add marketable securities. |
+| Quick ratio | `CashAndCashEquivalentsAtCarryingValue`, `AccountsReceivableNetCurrent`, `ShortTermInvestments`, and `LiabilitiesCurrent` | `(Cash and equivalents + current receivables + short-term investments) / Current liabilities`. Require all three numerator facts; do not treat missing components as zero. |
 | Revenue growth | Revenue in adjacent available company-year rows | `(Current revenue - previous revenue) / abs(previous revenue)`. Include the two fiscal period ends; do not imply missing years were observed. |
 | Net income growth | Net income in adjacent available company-year rows | `(Current net income - previous net income) / abs(previous net income)`. Missing if the prior value is zero or either value is unavailable. |
 | Return on assets | Net income and current/prior total assets | `Net income / average(current and previous period-end assets)`. Missing when either asset value is unavailable. |
+| Return on equity | Net income and current/prior total equity | `Net income / average(current and previous period-end equity)`. Require consecutive fiscal years, a consistent equity concept, and positive average equity. |
 
 Ratios are returned as decimals and formatted as percentages only for presentation. Monetary values are returned in the source unit with an explicit unit label. Missing facts remain null; they are never converted to zero.
 

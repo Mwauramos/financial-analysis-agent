@@ -20,9 +20,12 @@ COMPARISON_METRICS = (
     "current_ratio",
     "working_capital",
     "cash_ratio",
+    "quick_assets",
+    "quick_ratio",
     "revenue_growth",
     "net_income_growth",
     "return_on_assets",
+    "return_on_equity",
 )
 
 
@@ -103,6 +106,7 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     "growth_reference_period_end": {
                         "revenue_growth": row.get("revenue_growth_from_period_end"),
                         "net_income_growth": row.get("net_income_growth_from_period_end"),
+                        "return_on_equity": row.get("return_on_equity_from_period_end"),
                     },
                     "warnings": list(row.get("warnings") or []),
                 }
@@ -161,9 +165,12 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "current_ratio": "ratio",
             "working_capital": "USD",
             "cash_ratio": "ratio",
+            "quick_assets": "USD",
+            "quick_ratio": "ratio",
             "revenue_growth": "decimal ratio versus previous available filing",
             "net_income_growth": "decimal ratio versus previous available filing",
             "return_on_assets": "decimal ratio using average assets",
+            "return_on_equity": "decimal ratio using average equity",
         },
         "metric_leaders": leaders,
         "validation": {

@@ -11,7 +11,7 @@ The [financial metric reference](docs/metric-reference.md) documents formulas, S
 ## Current scope
 
 - The five most recent available annual 10-K filings per issuer, using each issuer’s fiscal calendar.
-- Revenue, gross profit, net income, operating income, operating cash flow, assets, liabilities, equity, gross, operating, net, and operating-cash-flow margins, liabilities-to-assets, current ratio, cash ratio, working capital, revenue/net-income growth, and return on average assets where facts are available.
+- Revenue, gross profit, net income, operating income, operating cash flow, assets, liabilities, equity, gross, operating, net, and operating-cash-flow margins, liabilities-to-assets, current, cash, and strict quick ratios, working capital, revenue/net-income growth, and returns on average assets and equity where facts are available.
 - SEC filing links, selected XBRL tags, accession numbers, and warnings in the outputs.
 - Explicit missing values rather than filling gaps with zero.
 

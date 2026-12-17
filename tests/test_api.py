@@ -42,6 +42,7 @@ class ReusableAnalysisAPITests(unittest.TestCase):
             "RevenueFromContractWithCustomerExcludingAssessedTax": (100, 120),
             "NetIncomeLoss": (10, 15),
             "NetCashProvidedByUsedInOperatingActivities": (20, 24),
+            "OperatingIncomeLoss": (30, 36),
             "GrossProfit": (40, 48),
         }
         instants = {
@@ -50,6 +51,9 @@ class ReusableAnalysisAPITests(unittest.TestCase):
             "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": (40, 50),
             "AssetsCurrent": (50, 60),
             "LiabilitiesCurrent": (25, 30),
+            "CashAndCashEquivalentsAtCarryingValue": (10, 12),
+            "AccountsReceivableNetCurrent": (5, 7),
+            "ShortTermInvestments": (2, 3),
         }
         for tag, values in durations.items():
             facts["facts"]["us-gaap"][tag] = {"units": {"USD": [
@@ -74,6 +78,13 @@ class ReusableAnalysisAPITests(unittest.TestCase):
         self.assertAlmostEqual(latest["net_income_growth"], 0.5)
         self.assertAlmostEqual(latest["return_on_assets"], 15 / 110)
         self.assertAlmostEqual(latest["gross_profit_margin"], 0.4)
+        self.assertAlmostEqual(latest["operating_profit_margin"], 0.3)
+        self.assertEqual(latest["working_capital"], 30)
+        self.assertAlmostEqual(latest["cash_ratio"], 0.4)
+        self.assertEqual(latest["quick_assets"], 22)
+        self.assertAlmostEqual(latest["quick_ratio"], 22 / 30)
+        self.assertAlmostEqual(latest["return_on_equity"], 15 / 45)
+        self.assertEqual(latest["return_on_equity_from_period_end"], "2023-12-31")
         self.assertEqual(latest["validation_warnings"], [])
 
     def test_empty_identifiers_and_invalid_year_count_fail_early(self):

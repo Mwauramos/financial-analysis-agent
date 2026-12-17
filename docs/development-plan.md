@@ -37,16 +37,16 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 1 — Expand the financial analysis engine
 
-**Status: In progress.** Initial profitability, return-on-assets, operating margin, and selected liquidity measures exist. Equity returns, leverage, cash-flow measures, and multi-year CAGR remain.
+**Status: In progress.** Initial profitability, return-on-assets/equity, operating margin, and liquidity measures exist. Leverage, cash-flow measures, and multi-year CAGR remain.
 
 ### Work
 
 - [x] Audit current metric selection, formulas, fiscal periods, and source capture.
 - [x] Add gross profit margin, operating cash flow margin, revenue growth, net income growth, and return on average assets where inputs exist.
 - [x] Implement operating profit margin using the documented `OperatingIncomeLoss` map.
-- [ ] Implement return on equity using average equity and the documented zero/negative-equity rule.
+- [x] Implement return on equity using average equity and the documented zero/negative-equity rule.
 - [x] Implement working capital using matching current-assets and current-liabilities facts.
-- [ ] Implement strict quick ratio using the documented components and missing-input rule.
+- [x] Implement strict quick ratio using the documented components and missing-input rule.
 - [x] Implement cash ratio only where cash and current-liability facts are comparable.
 - [ ] Implement long-term debt-to-equity, keeping interest-bearing debt distinct from total liabilities.
 - [ ] Implement operating-income-to-interest coverage only where both annual facts match the selected filing.
@@ -211,6 +211,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** audited the current repository and wrote this staged plan. Confirmed 21 offline tests pass and a cached SEC run returns 30 company-year rows for six companies with zero validation findings.
 - **2026-12-17:** documented Phase 1 formulas, concept maps, period types, missing-data rules, and observed cached-tag coverage in `docs/metric-reference.md`. No calculation code changed in this step.
 - **2026-12-17:** implemented operating profit margin, working capital, and cash ratio with SEC fact provenance, output fields, comparison units, and validation checks. All 21 offline tests passed; an offline six-company run returned 30 rows with zero validation findings and all three new metrics populated in this cached reference set. Temporary CSV, JSON, comparison JSON, and Markdown outputs contained the expected 30 rows and new metric units/columns.
+- **2026-12-17:** implemented return on equity and the strict quick ratio. ROE uses consecutive fiscal years and the same equity tag at both period ends; quick ratio requires cash, receivables, and short-term investments. All 21 offline tests passed; the 30-row cached analysis had zero validation findings, with ROE available for 24 rows and strict quick ratio for 5 rows. Temporary report outputs retained the new fields.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
 - **Open:** no checked-in dashboard reference fixture or GitHub Actions workflow yet.
 - **Open:** FastAPI, AI orchestration, conversational UI, charts/Excel/PDF, and Agensi packaging are not implemented.

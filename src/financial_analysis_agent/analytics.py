@@ -28,6 +28,10 @@ EQUITY_TAGS = [
 ]
 FLOW_TAGS["gross_profit"] = ["GrossProfit"]
 INSTANT_TAGS["total_equity"] = EQUITY_TAGS
+QUICK_ASSET_TAGS = {
+    "accounts_receivable_current": ["AccountsReceivableNetCurrent"],
+    "short_term_investments": ["ShortTermInvestments"],
+}
 
 
 def annual_filings(submissions: dict[str, Any], years: int, as_of_date: date) -> list[dict[str, Any]]:
@@ -147,6 +151,14 @@ def analyze_filing(
         if warning and metric != "total_liabilities":
             warnings.append(f"{metric}: {warning}")
 
+    optional_fact_warnings: dict[str, str | None] = {}
+    for metric, tags in QUICK_ASSET_TAGS.items():
+        fact, warning = select_fact(companyfacts, tags, filing, instant=True)
+        values[metric] = float(fact["val"]) if fact else None
+        optional_fact_warnings[metric] = warning
+        if fact:
+            sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")}
+
     if values["total_liabilities"] is None:
         if liabilities_warning and "Ambiguous" in liabilities_warning:
             warnings.append(f"total_liabilities: {liabilities_warning}")
@@ -174,6 +186,8 @@ def analyze_filing(
     current_liabilities = values["liabilities_current"]
     cash = values["cash_and_cash_equivalents"]
     operating_income = values["operating_income"]
+    receivables = values["accounts_receivable_current"]
+    short_term_investments = values["short_term_investments"]
     values["net_profit_margin"] = net_income / revenue if revenue not in (None, 0) and net_income is not None else None
     values["gross_profit_margin"] = values["gross_profit"] / revenue if revenue not in (None, 0) and values["gross_profit"] is not None else None
     values["operating_cash_flow_margin"] = values["operating_cash_flow"] / revenue if revenue not in (None, 0) and values["operating_cash_flow"] is not None else None
@@ -182,6 +196,13 @@ def analyze_filing(
     values["current_ratio"] = current_assets / current_liabilities if current_liabilities not in (None, 0) and current_assets is not None else None
     values["working_capital"] = current_assets - current_liabilities if current_assets is not None and current_liabilities is not None else None
     values["cash_ratio"] = cash / current_liabilities if cash is not None and current_liabilities not in (None, 0) else None
+    quick_asset_values = (cash, receivables, short_term_investments)
+    values["quick_assets"] = sum(quick_asset_values) if all(value is not None for value in quick_asset_values) else None
+    values["quick_ratio"] = (
+        values["quick_assets"] / current_liabilities
+        if values["quick_assets"] is not None and current_liabilities not in (None, 0)
+        else None
+    )
 
     if values["working_capital"] is not None:
         sources["working_capital"] = {
@@ -191,11 +212,33 @@ def analyze_filing(
             "end": filing["report_date"],
             "accn": filing["accession"],
         }
+    if values["quick_assets"] is not None:
+        sources["quick_assets"] = {
+            "calculation": "cash_and_cash_equivalents + accounts_receivable_current + short_term_investments",
+            "inputs": ["cash_and_cash_equivalents", "accounts_receivable_current", "short_term_investments"],
+            "unit": "USD",
+            "end": filing["report_date"],
+            "accn": filing["accession"],
+        }
 
     if values["current_ratio"] is None:
         warnings.append("current_ratio: current assets or current liabilities unavailable")
     if values["cash_ratio"] is None:
         warnings.append("cash_ratio: cash and cash equivalents or nonzero current liabilities unavailable")
+    if values["quick_ratio"] is None:
+        missing_inputs = [
+            metric for metric in ("cash_and_cash_equivalents", "accounts_receivable_current", "short_term_investments")
+            if values[metric] is None
+        ]
+        reason = "zero current liabilities" if current_liabilities == 0 else f"missing required inputs: {', '.join(missing_inputs)}"
+        ambiguity = [
+            optional_fact_warnings[metric]
+            for metric in QUICK_ASSET_TAGS
+            if optional_fact_warnings.get(metric) and "Ambiguous" in optional_fact_warnings[metric]
+        ]
+        if ambiguity:
+            reason += "; " + "; ".join(ambiguity)
+        warnings.append(f"quick_ratio: {reason}")
 
     accession_compact = filing["accession"].replace("-", "")
     cik_compact = str(int(issuer["cik"]))
