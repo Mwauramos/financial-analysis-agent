@@ -28,15 +28,17 @@ python -m src.financial_analysis_agent MSFT AAPL AMZN --years 5
 
 The first run downloads the SEC ticker list, submission histories, and company facts. JSON responses are cached under `data/cache/sec/`. The command writes CSV, row-level JSON, Markdown, structured comparison JSON, an Excel workbook, a PDF summary, and four PNG trend charts. The workbook preserves source links and validation details. Latest filings are not aligned to a common date, and every comparison output labels this caveat explicitly. See the [output contract](docs/output-schema.md).
 
+The core install includes calculations, SEC retrieval, validation, and report generation only. It does not install or call the OpenAI SDK. The optional API service and OpenAI chat integration are separate install extras.
+
 ## Install and run the local API
 
 ```powershell
-python -m pip install -e .
+python -m pip install -e ".[api]"
 $env:SEC_USER_AGENT = "Financial Analysis Agent your.email@example.com"
 uvicorn financial_analysis_agent.service:app --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs` for the interactive API reference. The service binds to the local machine by default. Add authentication, rate limiting, and deployment controls before exposing it to a network.
+Open `http://127.0.0.1:8000/docs` for the interactive API reference. Local mode binds to the machine and is intended for your own use. The Render setup uses authenticated production mode and request limits.
 
 Run the offline calculation checks with:
 
@@ -67,7 +69,7 @@ Three-year CAGR requires four consecutive fiscal-year observations; five-year CA
 
 ## Grounded AI assistant
 
-The optional conversational layer uses the OpenAI Responses API and the same deterministic Python engine. The model can request an analysis or a comparison; it cannot calculate or fill missing metrics itself. Set `OPENAI_API_KEY` and, if needed, `OPENAI_MODEL`, then run:
+The optional conversational layer uses the OpenAI Responses API and the same deterministic Python engine. It is a separate extension: install it only if you want the OpenAI-powered chat, and only then does it need your API key. The model can request an analysis or a comparison; it cannot calculate or fill missing metrics itself. Install the extension with `python -m pip install -e ".[openai]"`, then set `OPENAI_API_KEY` and, if needed, `OPENAI_MODEL`:
 
 ```powershell
 $env:OPENAI_API_KEY = "your-key"

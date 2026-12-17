@@ -17,6 +17,18 @@ class FakeResponses:
 
 
 class AgentTests(unittest.TestCase):
+    def test_openai_sdk_is_loaded_only_for_the_optional_chat_extension(self):
+        real_import = __import__
+
+        def import_without_openai(name, *args, **kwargs):
+            if name == "openai":
+                raise ImportError("optional SDK intentionally unavailable")
+            return real_import(name, *args, **kwargs)
+
+        with patch("builtins.__import__", side_effect=import_without_openai):
+            with self.assertRaisesRegex(RuntimeError, r'install it with.*\.\[openai\]'):
+                FinancialAnalysisAgent()
+
     def test_responses_tool_call_uses_engine_then_returns_grounded_answer(self):
         call = SimpleNamespace(
             type="function_call", name="analyze_companies", call_id="call_1",

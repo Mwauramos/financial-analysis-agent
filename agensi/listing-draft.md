@@ -68,7 +68,7 @@ Requires Python 3.10 or newer, Git, internet access to SEC EDGAR, and a descript
 
 ## FAQ
 
-**Does it need an OpenAI API key?** No. The skill runs the deterministic analysis engine in the user's environment. The optional conversational feature in the separate project uses an OpenAI API key.
+**Does it need an OpenAI API key?** No. The skill runs the deterministic analysis engine in the user's environment and does not make model API calls. An Agensi-compatible agent can use its own model to interpret the results; any agent or data-tool usage fees are separate from this skill.
 
 **Does it treat fiscal years as common calendar years?** No. It reports each company's own fiscal year and period end.
 

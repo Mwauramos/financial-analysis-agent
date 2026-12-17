@@ -7,11 +7,19 @@ SKILL_ROOT = ROOT / "agensi" / "sec-company-analysis"
 
 
 class AgensiPackageTests(unittest.TestCase):
+    def test_openai_is_optional_and_not_a_core_install_dependency(self):
+        project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        core_dependencies = project.split("dependencies = [", 1)[1].split("]", 1)[0]
+        self.assertNotIn('"openai', core_dependencies)
+        self.assertIn('[project.optional-dependencies]', project)
+        self.assertIn('openai = ["openai>=', project)
+
     def test_skill_frontmatter_script_and_text_only_package(self):
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertTrue(skill.startswith("---\nname: sec-company-financial-analysis\n"))
         self.assertIn("description:", skill.split("---", 2)[1])
         self.assertIn("references/metric-limitations.md", skill)
+        self.assertIn("does not require an OpenAI API key", skill)
         script_path = SKILL_ROOT / "scripts" / "run_analysis.py"
         self.assertLess(script_path.stat().st_size, 20_000)
         self.assertIn("financial_analysis_agent import analyze_companies", script_path.read_text(encoding="utf-8"))

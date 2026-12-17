@@ -105,7 +105,13 @@ class FinancialAnalysisAgent:
         model: str | None = None,
     ) -> None:
         if client is None:
-            from openai import OpenAI
+            try:
+                from openai import OpenAI
+            except ImportError as exc:
+                raise RuntimeError(
+                    'The OpenAI chat extension is optional. From the project folder, install it with '
+                    '`python -m pip install -e ".[openai]"`.'
+                ) from exc
             client = OpenAI()
         self.client = client
         self.analyzer = analyzer
