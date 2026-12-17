@@ -33,6 +33,7 @@ QUICK_ASSET_TAGS = {
     "short_term_investments": ["ShortTermInvestments"],
 }
 LONG_TERM_DEBT_FALLBACK_TAGS = ("LongTermDebtCurrent", "LongTermDebtNoncurrent")
+CAPEX_TAGS = ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"]
 
 
 def annual_filings(submissions: dict[str, Any], years: int, as_of_date: date) -> list[dict[str, Any]]:
@@ -141,6 +142,25 @@ def analyze_filing(
         if warning:
             warnings.append(f"{metric}: {warning}")
 
+    capex_fact, capex_warning = select_fact(companyfacts, CAPEX_TAGS, filing, instant=False)
+    values["capital_expenditure_reported"] = float(capex_fact["val"]) if capex_fact else None
+    values["capital_expenditure"] = abs(values["capital_expenditure_reported"]) if capex_fact else None
+    if capex_fact:
+        sources["capital_expenditure_reported"] = {
+            key: capex_fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")
+        }
+        sources["capital_expenditure"] = {
+            "calculation": "abs(capital_expenditure_reported)",
+            "reported_value": values["capital_expenditure_reported"],
+            "tag": capex_fact["tag"],
+            "unit": capex_fact["unit"],
+            "start": capex_fact.get("start"),
+            "end": capex_fact.get("end"),
+            "accn": capex_fact.get("accn"),
+        }
+    else:
+        warnings.append(f"capital_expenditure: {capex_warning}")
+
     liabilities_warning: str | None = None
     for metric, tags in INSTANT_TAGS.items():
         fact, warning = select_fact(companyfacts, tags, filing, instant=True)
@@ -239,6 +259,8 @@ def analyze_filing(
     long_term_debt = values["long_term_debt"]
     interest_expense = values["interest_expense_nonoperating"]
     total_equity = values["total_equity"]
+    operating_cash_flow = values["operating_cash_flow"]
+    capital_expenditure = values["capital_expenditure"]
     receivables = values["accounts_receivable_current"]
     short_term_investments = values["short_term_investments"]
     values["net_profit_margin"] = net_income / revenue if revenue not in (None, 0) and net_income is not None else None
@@ -264,6 +286,21 @@ def analyze_filing(
     values["operating_income_to_interest_coverage"] = (
         operating_income / abs(interest_expense)
         if operating_income is not None and interest_expense not in (None, 0)
+        else None
+    )
+    values["free_cash_flow"] = (
+        operating_cash_flow - capital_expenditure
+        if operating_cash_flow is not None and capital_expenditure is not None
+        else None
+    )
+    values["free_cash_flow_margin"] = (
+        values["free_cash_flow"] / revenue
+        if values["free_cash_flow"] is not None and revenue not in (None, 0)
+        else None
+    )
+    values["operating_cash_flow_to_net_income"] = (
+        operating_cash_flow / net_income
+        if operating_cash_flow is not None and net_income not in (None, 0)
         else None
     )
 
@@ -304,6 +341,32 @@ def analyze_filing(
             "unit": "ratio",
             "accn": filing["accession"],
         }
+    if values["free_cash_flow"] is not None:
+        sources["free_cash_flow"] = {
+            "calculation": "operating_cash_flow - capital_expenditure",
+            "inputs": ["operating_cash_flow", "capital_expenditure"],
+            "input_periods": {
+                metric: {key: (sources.get(metric) or {}).get(key) for key in ("start", "end", "accn", "tag")}
+                for metric in ("operating_cash_flow", "capital_expenditure")
+            },
+            "unit": "USD",
+        }
+    if values["free_cash_flow_margin"] is not None:
+        sources["free_cash_flow_margin"] = {
+            "calculation": "free_cash_flow / revenue",
+            "inputs": ["free_cash_flow", "revenue"],
+            "unit": "ratio",
+            "end": filing["report_date"],
+            "accn": filing["accession"],
+        }
+    if values["operating_cash_flow_to_net_income"] is not None:
+        sources["operating_cash_flow_to_net_income"] = {
+            "calculation": "operating_cash_flow / net_income",
+            "inputs": ["operating_cash_flow", "net_income"],
+            "unit": "ratio",
+            "end": filing["report_date"],
+            "accn": filing["accession"],
+        }
 
     if values["current_ratio"] is None:
         warnings.append("current_ratio: current assets or current liabilities unavailable")
@@ -339,6 +402,14 @@ def analyze_filing(
         else:
             reason = "interest expense is zero"
         warnings.append(f"operating_income_to_interest_coverage: {reason}")
+    if values["free_cash_flow"] is None:
+        warnings.append("free_cash_flow: operating cash flow or capital expenditure unavailable")
+    if values["free_cash_flow_margin"] is None and revenue == 0:
+        warnings.append("free_cash_flow_margin: revenue is zero")
+    if values["operating_cash_flow_to_net_income"] is None and net_income == 0:
+        warnings.append("operating_cash_flow_to_net_income: net income is zero")
+    elif values["operating_cash_flow_to_net_income"] is not None and net_income < 0:
+        warnings.append("operating_cash_flow_to_net_income: net income is negative; interpret the ratio cautiously")
 
     accession_compact = filing["accession"].replace("-", "")
     cik_compact = str(int(issuer["cik"]))

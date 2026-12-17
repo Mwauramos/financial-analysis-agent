@@ -44,6 +44,7 @@ class ReusableAnalysisAPITests(unittest.TestCase):
             "NetCashProvidedByUsedInOperatingActivities": (20, 24),
             "OperatingIncomeLoss": (30, 36),
             "InterestExpenseNonoperating": (-3, -4),
+            "PaymentsToAcquirePropertyPlantAndEquipment": (-5, -6),
             "GrossProfit": (40, 48),
         }
         instants = {
@@ -89,6 +90,10 @@ class ReusableAnalysisAPITests(unittest.TestCase):
         self.assertEqual(latest["return_on_equity_from_period_end"], "2023-12-31")
         self.assertAlmostEqual(latest["long_term_debt_to_equity"], 24 / 50)
         self.assertAlmostEqual(latest["operating_income_to_interest_coverage"], 36 / 4)
+        self.assertEqual(latest["capital_expenditure"], 6)
+        self.assertEqual(latest["free_cash_flow"], 18)
+        self.assertAlmostEqual(latest["free_cash_flow_margin"], 18 / 120)
+        self.assertAlmostEqual(latest["operating_cash_flow_to_net_income"], 24 / 15)
         self.assertEqual(latest["validation_warnings"], [])
 
     def test_empty_identifiers_and_invalid_year_count_fail_early(self):

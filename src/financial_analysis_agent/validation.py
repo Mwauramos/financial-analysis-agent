@@ -51,6 +51,8 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ("cash_ratio", row.get("cash_and_cash_equivalents"), row.get("liabilities_current")),
             ("quick_ratio", row.get("quick_assets"), row.get("liabilities_current")),
             ("long_term_debt_to_equity", row.get("long_term_debt"), row.get("total_equity")),
+            ("free_cash_flow_margin", row.get("free_cash_flow"), row.get("revenue")),
+            ("operating_cash_flow_to_net_income", row.get("operating_cash_flow"), row.get("net_income")),
         )
         for metric, numerator, denominator in expected_ratios:
             actual = row.get(metric)
@@ -75,6 +77,18 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             expected_coverage = operating_income / abs(interest_expense)
             if abs(coverage - expected_coverage) > max(1e-9, abs(expected_coverage) * 1e-6):
                 add(row, "coverage_recalculation_mismatch", "operating_income_to_interest_coverage does not match operating income divided by absolute interest expense.", "error")
+
+        free_cash_flow = row.get("free_cash_flow")
+        operating_cash_flow = row.get("operating_cash_flow")
+        capital_expenditure = row.get("capital_expenditure")
+        if operating_cash_flow is not None and capital_expenditure is not None and free_cash_flow is not None:
+            expected_free_cash_flow = operating_cash_flow - capital_expenditure
+            if abs(free_cash_flow - expected_free_cash_flow) > max(1e-9, abs(expected_free_cash_flow) * 1e-6):
+                add(row, "free_cash_flow_recalculation_mismatch", "free_cash_flow does not equal operating cash flow minus positive capex.", "error")
+
+        reported_capex = row.get("capital_expenditure_reported")
+        if reported_capex is not None and capital_expenditure is not None and capital_expenditure != abs(reported_capex):
+            add(row, "capital_expenditure_sign_normalization_mismatch", "capital_expenditure does not equal the absolute reported capex value.", "error")
 
         working_capital = row.get("working_capital")
         current_assets = row.get("assets_current")

@@ -45,6 +45,10 @@ Metric selection is issuer- and period-specific. Select one fact for a concept; 
 | Gross profit margin | Revenue and gross profit | `Gross profit / Revenue`. |
 | Operating profit margin | `OperatingIncomeLoss` and revenue | `Operating income / Revenue`. This is not EBITDA margin. |
 | Operating cash flow margin | Revenue and operating cash flow | `Operating cash flow / Revenue`. |
+| Capital expenditure | `PaymentsToAcquirePropertyPlantAndEquipment`; fallback `PaymentsToAcquireProductiveAssets` | Use the first eligible tag only. Store its raw value and use the absolute value as positive cash spend. |
+| Free cash flow | Operating cash flow and capex | `Operating cash flow - positive capex`. Excludes other investing activity. |
+| Free cash flow margin | Free cash flow and revenue | `Free cash flow / Revenue`. |
+| Operating-cash-flow-to-net-income | Operating cash flow and net income | `Operating cash flow / Net income`. Missing when net income is zero; warn when net income is negative. |
 | Liabilities to assets | Total liabilities and total assets | `Total liabilities / Total assets`. This is a broad balance-sheet leverage proxy, not a debt-only ratio. Do not label it “Debt to Assets.” |
 | Current ratio | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets / Current liabilities`. This is a new metric beyond the existing dashboard; include only when both annual facts are available and comparable. |
 | Working capital | `AssetsCurrent` and `LiabilitiesCurrent` | `Current assets - Current liabilities`. Negative values are valid. |

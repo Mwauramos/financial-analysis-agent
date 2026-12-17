@@ -102,6 +102,7 @@ class FactSelectionTests(unittest.TestCase):
             "NetCashProvidedByUsedInOperatingActivities": (60, duration),
             "OperatingIncomeLoss": (70, duration),
             "InterestExpenseNonoperating": (-10, duration),
+            "PaymentsToAcquirePropertyPlantAndEquipment": (-20, duration),
             "GrossProfit": (80, duration),
             "Assets": (300, instant),
             "Liabilities": (180, instant),
@@ -131,6 +132,11 @@ class FactSelectionTests(unittest.TestCase):
         self.assertEqual(row["long_term_debt_to_equity"], 0.5)
         self.assertEqual(row["long_term_debt"], 60)
         self.assertEqual(row["operating_income_to_interest_coverage"], 7.0)
+        self.assertEqual(row["capital_expenditure_reported"], -20)
+        self.assertEqual(row["capital_expenditure"], 20)
+        self.assertEqual(row["free_cash_flow"], 40)
+        self.assertEqual(row["free_cash_flow_margin"], 0.2)
+        self.assertEqual(row["operating_cash_flow_to_net_income"], 1.2)
         self.assertEqual(row["fact_sources"]["revenue"]["tag"], "RevenueFromContractWithCustomerExcludingAssessedTax")
         self.assertEqual(row["warnings"], [])
 
@@ -153,6 +159,21 @@ class FactSelectionTests(unittest.TestCase):
         self.assertEqual(row["long_term_debt_to_equity"], 0.5)
         self.assertEqual(row["fact_sources"]["long_term_debt"]["calculation"], "LongTermDebtCurrent + LongTermDebtNoncurrent")
         self.assertFalse(any("long_term_debt_to_equity:" in warning for warning in row["warnings"]))
+
+    def test_capex_uses_productive_assets_fallback_and_normalizes_sign(self):
+        filing = {
+            "accession": "annual", "form": "10-K", "report_date": "2024-12-31",
+            "filed": "2025-02-01", "fiscal_year": 2024, "primary_document": "annual.htm",
+        }
+        duration = {"start": "2024-01-01", "end": "2024-12-31", "accn": "annual", "form": "10-K", "fp": "FY", "filed": "2025-02-01"}
+        companyfacts = {"facts": {"us-gaap": {
+            "PaymentsToAcquireProductiveAssets": {"units": {"USD": [{**duration, "val": 12}]}}
+        }}}
+
+        row = analyze_filing(companyfacts, filing, {"ticker": "ABC", "name": "Example Co", "cik": "0000000001"})
+        self.assertEqual(row["capital_expenditure_reported"], 12)
+        self.assertEqual(row["capital_expenditure"], 12)
+        self.assertEqual(row["fact_sources"]["capital_expenditure"]["tag"], "PaymentsToAcquireProductiveAssets")
 
     def test_liabilities_fallback_is_auditable_without_false_missing_tag_warning(self):
         filing = {

@@ -14,11 +14,11 @@ The original baseline was commit `a21da36`; the current implementation includes 
 
 - SEC ticker, submissions, and Company Facts retrieval with a local response cache and a descriptive SEC user agent.
 - Five-year annual 10-K selection, accession-specific fact selection, filing links, and missing/ambiguous fact warnings.
-- Revenue, net income, operating income, operating cash flow, gross profit, assets, liabilities, equity, net/gross/operating/operating-cash-flow margins, liabilities-to-assets, current ratio, cash ratio, working capital, revenue/net-income growth, and return on average assets where available.
+- Revenue, net income, operating income, operating cash flow, capex, free cash flow, gross profit, assets, liabilities, equity, net/gross/operating/operating-cash-flow/free-cash-flow margins, operating-cash-flow-to-net-income, liabilities-to-assets, current ratio, cash ratio, working capital, revenue/net-income growth, and return on average assets where available.
 - Duplicate-period, provenance, balance-sheet, and ratio consistency checks.
 - CSV, row-level JSON, Markdown, and versioned company comparison JSON outputs.
 - Public Python functions `analyze_companies` and `write_analysis`.
-- 22 offline tests. The test suite and offline runs using cached SEC responses for six companies and 30 company-year rows pass; the latest run reported zero validation findings.
+- 23 offline tests. The test suite and offline runs using cached SEC responses for six companies and 30 company-year rows pass; the latest run reported zero validation findings.
 
 The six-company run is a useful regression check, but it does not replace a checked-in, independently reviewed reference fixture. Gross profit was unavailable for two companies in that cached run; those missing facts must stay explicit rather than being guessed.
 
@@ -37,7 +37,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 1 — Expand the financial analysis engine
 
-**Status: In progress.** Initial profitability, returns, selected liquidity, long-term-debt-to-equity, and operating-income coverage measures exist. Cash-flow measures and multi-year CAGR remain.
+**Status: In progress.** Profitability, returns, liquidity, leverage, and core cash-flow measures exist. Asset/OCF growth and multi-year CAGR remain.
 
 ### Work
 
@@ -50,7 +50,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - [x] Implement cash ratio only where cash and current-liability facts are comparable.
 - [x] Implement long-term debt-to-equity, keeping interest-bearing debt distinct from total liabilities.
 - [x] Implement operating-income-to-interest coverage only where both annual facts match the selected filing.
-- [ ] Implement free cash flow, free-cash-flow margin, operating-cash-flow-to-net-income, and capex analysis with the documented sign rule.
+- [x] Implement free cash flow, free-cash-flow margin, operating-cash-flow-to-net-income, and capex analysis with the documented sign rule.
 - [ ] Implement asset and operating-cash-flow growth.
 - [ ] Implement three-year and five-year CAGR only with sufficient nonzero endpoints and a complete consecutive series.
 - [x] Create the metric reference with formulas, input concepts/tags, units, instant or duration periods, missing-data rules, sources, and known limitations.
@@ -213,6 +213,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** implemented operating profit margin, working capital, and cash ratio with SEC fact provenance, output fields, comparison units, and validation checks. All 21 offline tests passed; an offline six-company run returned 30 rows with zero validation findings and all three new metrics populated in this cached reference set. Temporary CSV, JSON, comparison JSON, and Markdown outputs contained the expected 30 rows and new metric units/columns.
 - **2026-12-17:** implemented return on equity and the strict quick ratio. ROE uses consecutive fiscal years and the same equity tag at both period ends; quick ratio requires cash, receivables, and short-term investments. All 21 offline tests passed; the 30-row cached analysis had zero validation findings, with ROE available for 24 rows and strict quick ratio for 5 rows. Temporary report outputs retained the new fields.
 - **2026-12-17:** implemented long-term-debt-to-equity and operating-income-to-interest coverage, with a nonoverlapping aggregate/component debt selection rule and expense-sign normalization. All 22 offline tests passed; the 30-row cached analysis had zero validation findings, with debt-to-equity available for 28 rows and interest coverage for 6 rows. Temporary output included the new comparison units and report columns.
+- **2026-12-17:** implemented positive-spend capex, free cash flow, FCF margin, and OCF-to-net-income with capex raw-value provenance. All 23 offline tests passed; the cached 30-row analysis had zero validation findings and populated all four metrics for all 30 rows. Generated comparison units were present, and Markdown header/data rows had matching column counts.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
 - **Open:** no checked-in dashboard reference fixture or GitHub Actions workflow yet.
 - **Open:** FastAPI, AI orchestration, conversational UI, charts/Excel/PDF, and Agensi packaging are not implemented.
