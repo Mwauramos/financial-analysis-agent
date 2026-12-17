@@ -54,6 +54,8 @@ Metric selection is issuer- and period-specific. Select one fact for a concept; 
 | Net income growth | Net income in adjacent available company-year rows | `(Current net income - previous net income) / abs(previous net income)`. Missing if the prior value is zero or either value is unavailable. |
 | Return on assets | Net income and current/prior total assets | `Net income / average(current and previous period-end assets)`. Missing when either asset value is unavailable. |
 | Return on equity | Net income and current/prior total equity | `Net income / average(current and previous period-end equity)`. Require consecutive fiscal years, a consistent equity concept, and positive average equity. |
+| Long-term debt to equity | `LongTermDebt`; fallback `LongTermDebtCurrent` plus `LongTermDebtNoncurrent`; and total equity | `Long-term debt / total equity`. Use the aggregate or the complete current/noncurrent pair, never both. This is not total debt-to-equity. |
+| Operating-income-to-interest coverage | `OperatingIncomeLoss` and `InterestExpenseNonoperating` | `Operating income / abs(interest expense)`. This is a narrow coverage proxy, not a universal EBIT measure. |
 
 Ratios are returned as decimals and formatted as percentages only for presentation. Monetary values are returned in the source unit with an explicit unit label. Missing facts remain null; they are never converted to zero.
 

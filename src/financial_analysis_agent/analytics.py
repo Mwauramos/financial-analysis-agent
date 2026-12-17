@@ -32,6 +32,7 @@ QUICK_ASSET_TAGS = {
     "accounts_receivable_current": ["AccountsReceivableNetCurrent"],
     "short_term_investments": ["ShortTermInvestments"],
 }
+LONG_TERM_DEBT_FALLBACK_TAGS = ("LongTermDebtCurrent", "LongTermDebtNoncurrent")
 
 
 def annual_filings(submissions: dict[str, Any], years: int, as_of_date: date) -> list[dict[str, Any]]:
@@ -159,6 +160,55 @@ def analyze_filing(
         if fact:
             sources[metric] = {key: fact.get(key) for key in ("tag", "unit", "start", "end", "accn", "filed")}
 
+    interest_expense_fact, interest_expense_warning = select_fact(
+        companyfacts, ["InterestExpenseNonoperating"], filing, instant=False
+    )
+    values["interest_expense_nonoperating"] = (
+        float(interest_expense_fact["val"]) if interest_expense_fact else None
+    )
+    if interest_expense_fact:
+        sources["interest_expense_nonoperating"] = {
+            key: interest_expense_fact.get(key)
+            for key in ("tag", "unit", "start", "end", "accn", "filed")
+        }
+
+    long_term_debt_fact, long_term_debt_warning = select_fact(
+        companyfacts, ["LongTermDebt"], filing, instant=True
+    )
+    values["long_term_debt"] = None
+    if long_term_debt_fact:
+        values["long_term_debt"] = float(long_term_debt_fact["val"])
+        sources["long_term_debt"] = {
+            key: long_term_debt_fact.get(key)
+            for key in ("tag", "unit", "end", "accn", "filed")
+        }
+    elif not (long_term_debt_warning and "Ambiguous" in long_term_debt_warning):
+        debt_components: dict[str, dict[str, Any] | None] = {}
+        component_warnings: dict[str, str | None] = {}
+        for tag in LONG_TERM_DEBT_FALLBACK_TAGS:
+            fact, warning = select_fact(companyfacts, [tag], filing, instant=True)
+            debt_components[tag] = fact
+            component_warnings[tag] = warning
+        if all(debt_components.values()):
+            values["long_term_debt"] = sum(float(debt_components[tag]["val"]) for tag in LONG_TERM_DEBT_FALLBACK_TAGS)
+            sources["long_term_debt"] = {
+                "calculation": "LongTermDebtCurrent + LongTermDebtNoncurrent",
+                "inputs": list(LONG_TERM_DEBT_FALLBACK_TAGS),
+                "component_sources": {
+                    tag: {
+                        key: debt_components[tag].get(key)
+                        for key in ("tag", "unit", "end", "accn", "filed")
+                    }
+                    for tag in LONG_TERM_DEBT_FALLBACK_TAGS
+                },
+                "unit": "USD",
+                "end": filing["report_date"],
+                "accn": filing["accession"],
+            }
+        else:
+            missing_components = [tag for tag in LONG_TERM_DEBT_FALLBACK_TAGS if debt_components[tag] is None]
+            long_term_debt_warning = f"No complete aggregate or current/noncurrent debt pair; missing or invalid: {', '.join(missing_components)}"
+
     if values["total_liabilities"] is None:
         if liabilities_warning and "Ambiguous" in liabilities_warning:
             warnings.append(f"total_liabilities: {liabilities_warning}")
@@ -186,6 +236,9 @@ def analyze_filing(
     current_liabilities = values["liabilities_current"]
     cash = values["cash_and_cash_equivalents"]
     operating_income = values["operating_income"]
+    long_term_debt = values["long_term_debt"]
+    interest_expense = values["interest_expense_nonoperating"]
+    total_equity = values["total_equity"]
     receivables = values["accounts_receivable_current"]
     short_term_investments = values["short_term_investments"]
     values["net_profit_margin"] = net_income / revenue if revenue not in (None, 0) and net_income is not None else None
@@ -203,6 +256,16 @@ def analyze_filing(
         if values["quick_assets"] is not None and current_liabilities not in (None, 0)
         else None
     )
+    values["long_term_debt_to_equity"] = (
+        long_term_debt / total_equity
+        if long_term_debt is not None and total_equity is not None and total_equity > 0
+        else None
+    )
+    values["operating_income_to_interest_coverage"] = (
+        operating_income / abs(interest_expense)
+        if operating_income is not None and interest_expense not in (None, 0)
+        else None
+    )
 
     if values["working_capital"] is not None:
         sources["working_capital"] = {
@@ -218,6 +281,27 @@ def analyze_filing(
             "inputs": ["cash_and_cash_equivalents", "accounts_receivable_current", "short_term_investments"],
             "unit": "USD",
             "end": filing["report_date"],
+            "accn": filing["accession"],
+        }
+    if values["long_term_debt_to_equity"] is not None:
+        sources["long_term_debt_to_equity"] = {
+            "calculation": "long_term_debt / total_equity",
+            "inputs": ["long_term_debt", "total_equity"],
+            "unit": "ratio",
+            "end": filing["report_date"],
+            "accn": filing["accession"],
+        }
+    if values["operating_income_to_interest_coverage"] is not None:
+        income_source = sources.get("operating_income", {})
+        expense_source = sources.get("interest_expense_nonoperating", {})
+        sources["operating_income_to_interest_coverage"] = {
+            "calculation": "operating_income / abs(interest_expense_nonoperating)",
+            "inputs": ["operating_income", "interest_expense_nonoperating"],
+            "input_periods": {
+                "operating_income": {key: income_source.get(key) for key in ("start", "end", "accn")},
+                "interest_expense_nonoperating": {key: expense_source.get(key) for key in ("start", "end", "accn")},
+            },
+            "unit": "ratio",
             "accn": filing["accession"],
         }
 
@@ -239,6 +323,22 @@ def analyze_filing(
         if ambiguity:
             reason += "; " + "; ".join(ambiguity)
         warnings.append(f"quick_ratio: {reason}")
+    if values["long_term_debt_to_equity"] is None:
+        if total_equity is None:
+            reason = "total equity unavailable"
+        elif total_equity <= 0:
+            reason = "total equity is zero or negative"
+        else:
+            reason = long_term_debt_warning or "long-term debt unavailable"
+        warnings.append(f"long_term_debt_to_equity: {reason}")
+    if values["operating_income_to_interest_coverage"] is None:
+        if operating_income is None:
+            reason = "operating income unavailable"
+        elif interest_expense is None:
+            reason = interest_expense_warning or "interest expense unavailable"
+        else:
+            reason = "interest expense is zero"
+        warnings.append(f"operating_income_to_interest_coverage: {reason}")
 
     accession_compact = filing["accession"].replace("-", "")
     cik_compact = str(int(issuer["cik"]))

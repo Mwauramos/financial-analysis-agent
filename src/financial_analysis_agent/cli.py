@@ -27,7 +27,9 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
         "accession", "revenue", "net_income", "operating_cash_flow", "operating_income", "total_assets",
         "gross_profit", "total_liabilities", "total_equity", "net_profit_margin",
         "gross_profit_margin", "operating_cash_flow_margin", "operating_profit_margin", "liabilities_to_assets",
-        "current_ratio", "working_capital", "cash_ratio", "quick_assets", "quick_ratio", "revenue_growth", "revenue_growth_from_period_end",
+        "current_ratio", "working_capital", "cash_ratio", "quick_assets", "quick_ratio", "long_term_debt",
+        "long_term_debt_to_equity", "interest_expense_nonoperating", "operating_income_to_interest_coverage",
+        "revenue_growth", "revenue_growth_from_period_end",
         "net_income_growth", "net_income_growth_from_period_end", "return_on_assets", "return_on_equity",
         "return_on_equity_from_period_end", "assets_current", "liabilities_current", "cash_and_cash_equivalents",
         "accounts_receivable_current", "short_term_investments", "validation_warnings", "validation_findings",
@@ -51,8 +53,8 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
         "Values are from SEC 10-K filings. Fiscal years follow each company’s own year-end.",
         "Liabilities to assets is a broad leverage proxy, not a debt-only ratio.",
         "",
-        "| Company | FY | Period end | Revenue (USD) | Revenue growth vs prior available filing | Gross margin | Operating margin | Net margin | OCF margin | ROA | ROE | Liabilities / assets | Current ratio | Cash ratio | Quick ratio | Working capital (USD) | Filing |",
-        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Company | FY | Period end | Revenue (USD) | Revenue growth vs prior available filing | Gross margin | Operating margin | Net margin | OCF margin | ROA | ROE | Liabilities / assets | Long-term debt / equity | Operating income / interest | Current ratio | Cash ratio | Quick ratio | Working capital (USD) | Filing |",
+        "| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for row in rows:
         fmt = lambda value, digits=2: "—" if value is None else f"{value:,.{digits}f}"
@@ -63,7 +65,8 @@ def write_analysis(rows: list[dict[str, Any]], output_dir: Path) -> None:
             f"{pct(row.get('gross_profit_margin'))} | {pct(row.get('operating_profit_margin'))} | {pct(row.get('net_profit_margin'))} | "
             f"{pct(row.get('operating_cash_flow_margin'))} | {pct(row.get('return_on_assets'))} | "
             f"{pct(row.get('return_on_equity'))} | "
-            f"{pct(row.get('liabilities_to_assets'))} | "
+            f"{pct(row.get('liabilities_to_assets'))} | {fmt(row.get('long_term_debt_to_equity'))} | "
+            f"{fmt(row.get('operating_income_to_interest_coverage'))} | "
             f"{fmt(row['current_ratio'])} | {fmt(row.get('cash_ratio'))} | {fmt(row.get('quick_ratio'))} | "
             f"{fmt(row.get('working_capital'))} | [10-K]({row['filing_url']}) |"
         )

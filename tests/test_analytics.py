@@ -101,6 +101,7 @@ class FactSelectionTests(unittest.TestCase):
             "NetIncomeLoss": (50, duration),
             "NetCashProvidedByUsedInOperatingActivities": (60, duration),
             "OperatingIncomeLoss": (70, duration),
+            "InterestExpenseNonoperating": (-10, duration),
             "GrossProfit": (80, duration),
             "Assets": (300, instant),
             "Liabilities": (180, instant),
@@ -110,6 +111,9 @@ class FactSelectionTests(unittest.TestCase):
             "CashAndCashEquivalentsAtCarryingValue": (40, instant),
             "AccountsReceivableNetCurrent": (25, instant),
             "ShortTermInvestments": (15, instant),
+            "LongTermDebt": (60, instant),
+            "LongTermDebtCurrent": (10, instant),
+            "LongTermDebtNoncurrent": (40, instant),
         }
         for tag, (value, period) in values.items():
             companyfacts["facts"]["us-gaap"][tag] = {"units": {"USD": [{**period, "val": value}]}}
@@ -124,8 +128,31 @@ class FactSelectionTests(unittest.TestCase):
         self.assertEqual(row["cash_ratio"], 0.5)
         self.assertEqual(row["quick_assets"], 80)
         self.assertEqual(row["quick_ratio"], 1.0)
+        self.assertEqual(row["long_term_debt_to_equity"], 0.5)
+        self.assertEqual(row["long_term_debt"], 60)
+        self.assertEqual(row["operating_income_to_interest_coverage"], 7.0)
         self.assertEqual(row["fact_sources"]["revenue"]["tag"], "RevenueFromContractWithCustomerExcludingAssessedTax")
         self.assertEqual(row["warnings"], [])
+
+    def test_long_term_debt_uses_current_and_noncurrent_fallback_as_a_pair(self):
+        filing = {
+            "accession": "annual", "form": "10-K", "report_date": "2024-12-31",
+            "filed": "2025-02-01", "fiscal_year": 2024, "primary_document": "annual.htm",
+        }
+        instant = {"end": "2024-12-31", "accn": "annual", "form": "10-K", "filed": "2025-02-01"}
+        companyfacts = {"facts": {"us-gaap": {
+            "LongTermDebtCurrent": {"units": {"USD": [{**instant, "val": 10}]}},
+            "LongTermDebtNoncurrent": {"units": {"USD": [{**instant, "val": 40}]}},
+            "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": {
+                "units": {"USD": [{**instant, "val": 100}]}
+            },
+        }}}
+
+        row = analyze_filing(companyfacts, filing, {"ticker": "ABC", "name": "Example Co", "cik": "0000000001"})
+        self.assertEqual(row["long_term_debt"], 50)
+        self.assertEqual(row["long_term_debt_to_equity"], 0.5)
+        self.assertEqual(row["fact_sources"]["long_term_debt"]["calculation"], "LongTermDebtCurrent + LongTermDebtNoncurrent")
+        self.assertFalse(any("long_term_debt_to_equity:" in warning for warning in row["warnings"]))
 
     def test_liabilities_fallback_is_auditable_without_false_missing_tag_warning(self):
         filing = {

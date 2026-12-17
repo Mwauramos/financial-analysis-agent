@@ -18,7 +18,7 @@ The original baseline was commit `a21da36`; the current implementation includes 
 - Duplicate-period, provenance, balance-sheet, and ratio consistency checks.
 - CSV, row-level JSON, Markdown, and versioned company comparison JSON outputs.
 - Public Python functions `analyze_companies` and `write_analysis`.
-- 21 offline tests. The test suite, compilation check, and an offline run using cached SEC responses for six companies and 30 company-year rows passed; the run reported zero validation findings.
+- 22 offline tests. The test suite and offline runs using cached SEC responses for six companies and 30 company-year rows pass; the latest run reported zero validation findings.
 
 The six-company run is a useful regression check, but it does not replace a checked-in, independently reviewed reference fixture. Gross profit was unavailable for two companies in that cached run; those missing facts must stay explicit rather than being guessed.
 
@@ -37,7 +37,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 
 ## Phase 1 — Expand the financial analysis engine
 
-**Status: In progress.** Initial profitability, return-on-assets/equity, operating margin, and liquidity measures exist. Leverage, cash-flow measures, and multi-year CAGR remain.
+**Status: In progress.** Initial profitability, returns, selected liquidity, long-term-debt-to-equity, and operating-income coverage measures exist. Cash-flow measures and multi-year CAGR remain.
 
 ### Work
 
@@ -48,8 +48,8 @@ The six-company run is a useful regression check, but it does not replace a chec
 - [x] Implement working capital using matching current-assets and current-liabilities facts.
 - [x] Implement strict quick ratio using the documented components and missing-input rule.
 - [x] Implement cash ratio only where cash and current-liability facts are comparable.
-- [ ] Implement long-term debt-to-equity, keeping interest-bearing debt distinct from total liabilities.
-- [ ] Implement operating-income-to-interest coverage only where both annual facts match the selected filing.
+- [x] Implement long-term debt-to-equity, keeping interest-bearing debt distinct from total liabilities.
+- [x] Implement operating-income-to-interest coverage only where both annual facts match the selected filing.
 - [ ] Implement free cash flow, free-cash-flow margin, operating-cash-flow-to-net-income, and capex analysis with the documented sign rule.
 - [ ] Implement asset and operating-cash-flow growth.
 - [ ] Implement three-year and five-year CAGR only with sufficient nonzero endpoints and a complete consecutive series.
@@ -212,6 +212,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** documented Phase 1 formulas, concept maps, period types, missing-data rules, and observed cached-tag coverage in `docs/metric-reference.md`. No calculation code changed in this step.
 - **2026-12-17:** implemented operating profit margin, working capital, and cash ratio with SEC fact provenance, output fields, comparison units, and validation checks. All 21 offline tests passed; an offline six-company run returned 30 rows with zero validation findings and all three new metrics populated in this cached reference set. Temporary CSV, JSON, comparison JSON, and Markdown outputs contained the expected 30 rows and new metric units/columns.
 - **2026-12-17:** implemented return on equity and the strict quick ratio. ROE uses consecutive fiscal years and the same equity tag at both period ends; quick ratio requires cash, receivables, and short-term investments. All 21 offline tests passed; the 30-row cached analysis had zero validation findings, with ROE available for 24 rows and strict quick ratio for 5 rows. Temporary report outputs retained the new fields.
+- **2026-12-17:** implemented long-term-debt-to-equity and operating-income-to-interest coverage, with a nonoverlapping aggregate/component debt selection rule and expense-sign normalization. All 22 offline tests passed; the 30-row cached analysis had zero validation findings, with debt-to-equity available for 28 rows and interest coverage for 6 rows. Temporary output included the new comparison units and report columns.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
 - **Open:** no checked-in dashboard reference fixture or GitHub Actions workflow yet.
 - **Open:** FastAPI, AI orchestration, conversational UI, charts/Excel/PDF, and Agensi packaging are not implemented.

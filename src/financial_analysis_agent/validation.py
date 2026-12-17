@@ -50,6 +50,7 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ("current_ratio", row.get("assets_current"), row.get("liabilities_current")),
             ("cash_ratio", row.get("cash_and_cash_equivalents"), row.get("liabilities_current")),
             ("quick_ratio", row.get("quick_assets"), row.get("liabilities_current")),
+            ("long_term_debt_to_equity", row.get("long_term_debt"), row.get("total_equity")),
         )
         for metric, numerator, denominator in expected_ratios:
             actual = row.get(metric)
@@ -64,6 +65,16 @@ def validate_analysis_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             expected = numerator / denominator
             if abs(actual - expected) > max(1e-9, abs(expected) * 1e-6):
                 add(row, "ratio_recalculation_mismatch", f"{metric} does not match its source values.", "error")
+
+        coverage = row.get("operating_income_to_interest_coverage")
+        operating_income = row.get("operating_income")
+        interest_expense = row.get("interest_expense_nonoperating")
+        if interest_expense == 0 and coverage is not None:
+            add(row, "coverage_has_zero_denominator", "operating_income_to_interest_coverage has a value despite zero interest expense.", "error")
+        elif operating_income is not None and interest_expense not in (None, 0) and coverage is not None:
+            expected_coverage = operating_income / abs(interest_expense)
+            if abs(coverage - expected_coverage) > max(1e-9, abs(expected_coverage) * 1e-6):
+                add(row, "coverage_recalculation_mismatch", "operating_income_to_interest_coverage does not match operating income divided by absolute interest expense.", "error")
 
         working_capital = row.get("working_capital")
         current_assets = row.get("assets_current")

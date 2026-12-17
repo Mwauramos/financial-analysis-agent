@@ -43,6 +43,7 @@ class ReusableAnalysisAPITests(unittest.TestCase):
             "NetIncomeLoss": (10, 15),
             "NetCashProvidedByUsedInOperatingActivities": (20, 24),
             "OperatingIncomeLoss": (30, 36),
+            "InterestExpenseNonoperating": (-3, -4),
             "GrossProfit": (40, 48),
         }
         instants = {
@@ -54,6 +55,7 @@ class ReusableAnalysisAPITests(unittest.TestCase):
             "CashAndCashEquivalentsAtCarryingValue": (10, 12),
             "AccountsReceivableNetCurrent": (5, 7),
             "ShortTermInvestments": (2, 3),
+            "LongTermDebt": (20, 24),
         }
         for tag, values in durations.items():
             facts["facts"]["us-gaap"][tag] = {"units": {"USD": [
@@ -85,6 +87,8 @@ class ReusableAnalysisAPITests(unittest.TestCase):
         self.assertAlmostEqual(latest["quick_ratio"], 22 / 30)
         self.assertAlmostEqual(latest["return_on_equity"], 15 / 45)
         self.assertEqual(latest["return_on_equity_from_period_end"], "2023-12-31")
+        self.assertAlmostEqual(latest["long_term_debt_to_equity"], 24 / 50)
+        self.assertAlmostEqual(latest["operating_income_to_interest_coverage"], 36 / 4)
         self.assertEqual(latest["validation_warnings"], [])
 
     def test_empty_identifiers_and_invalid_year_count_fail_early(self):
