@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from src.financial_analysis_agent.api import analyze_companies
+from src.financial_analysis_agent.api import _add_trend_metrics, analyze_companies
 
 
 class FakeSECClient:
@@ -101,6 +101,47 @@ class ReusableAnalysisAPITests(unittest.TestCase):
             analyze_companies([])
         with self.assertRaisesRegex(ValueError, "at least 1"):
             analyze_companies(["ABC"], years=0)
+
+    def test_growth_and_cagr_use_consecutive_fiscal_years_and_positive_baselines(self):
+        rows = []
+        revenue_values = [100, 110, 125, 150, 175, 200]
+        asset_values = [200, 220, 240, 260, 280, 300]
+        ocf_values = [20, 22, 24, 26, 28, 30]
+        for offset, year in enumerate(range(2020, 2026)):
+            rows.append({
+                "ticker": "ABC", "cik": "0000000001", "fiscal_year": year,
+                "period_end": f"{year}-12-31", "accession": f"a{year}",
+                "revenue": revenue_values[offset], "net_income": 10 + offset,
+                "total_assets": asset_values[offset], "operating_cash_flow": ocf_values[offset],
+                "total_equity": 100 + 10 * offset,
+                "fact_sources": {"total_equity": {"tag": "StockholdersEquity"}},
+                "warnings": [],
+            })
+
+        result = _add_trend_metrics(rows)
+        latest = result[-1]
+        self.assertAlmostEqual(latest["revenue_growth"], 25 / 175)
+        self.assertAlmostEqual(latest["asset_growth"], 20 / 280)
+        self.assertAlmostEqual(latest["operating_cash_flow_growth"], 2 / 28)
+        self.assertAlmostEqual(latest["revenue_cagr_3y"], (200 / 125) ** (1 / 3) - 1)
+        self.assertAlmostEqual(latest["revenue_cagr_5y"], 2 ** (1 / 5) - 1)
+        self.assertEqual(latest["revenue_cagr_5y_from_period_end"], "2020-12-31")
+        self.assertEqual(latest["revenue_cagr_5y_to_period_end"], "2025-12-31")
+
+    def test_growth_is_null_for_nonpositive_baseline_and_skipped_year(self):
+        rows = [
+            {"ticker": "ABC", "cik": "1", "fiscal_year": 2020, "period_end": "2020-12-31", "revenue": 100, "net_income": -5, "total_assets": 100, "operating_cash_flow": -10, "warnings": [], "fact_sources": {}},
+            {"ticker": "ABC", "cik": "1", "fiscal_year": 2021, "period_end": "2021-12-31", "revenue": 120, "net_income": 5, "total_assets": 0, "operating_cash_flow": 0, "warnings": [], "fact_sources": {}},
+            {"ticker": "ABC", "cik": "1", "fiscal_year": 2023, "period_end": "2023-12-31", "revenue": 150, "net_income": 10, "total_assets": 130, "operating_cash_flow": 20, "warnings": [], "fact_sources": {}},
+        ]
+
+        result = _add_trend_metrics(rows)
+        self.assertEqual(result[1]["net_income_growth"], None)
+        self.assertEqual(result[1]["net_income_change_usd"], 10)
+        self.assertEqual(result[2]["revenue_growth"], None)
+        self.assertEqual(result[2]["asset_growth"], None)
+        self.assertEqual(result[2]["operating_cash_flow_growth"], None)
+        self.assertEqual(result[2]["revenue_cagr_3y"], None)
 
 
 if __name__ == "__main__":

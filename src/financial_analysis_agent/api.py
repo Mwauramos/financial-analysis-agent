@@ -57,39 +57,93 @@ def analyze_companies(
 
 
 def _add_trend_metrics(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Add comparable trends and returns using prior fiscal-year observations."""
+    """Add adjacent-year changes, returns, and multi-year CAGRs."""
     grouped: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         grouped.setdefault(str(row.get("cik") or row.get("ticker")), []).append(row)
     for history in grouped.values():
         history.sort(key=lambda row: row.get("period_end") or "")
+        by_year: dict[int, list[dict[str, Any]]] = {}
+        for item in history:
+            try:
+                by_year.setdefault(int(item["fiscal_year"]), []).append(item)
+            except (KeyError, TypeError, ValueError):
+                continue
         previous: dict[str, Any] | None = None
         for row in history:
             row["revenue_growth"] = None
             row["net_income_growth"] = None
+            row["net_income_change_usd"] = None
+            row["asset_growth"] = None
+            row["operating_cash_flow_growth"] = None
             row["revenue_growth_from_period_end"] = None
             row["net_income_growth_from_period_end"] = None
+            row["asset_growth_from_period_end"] = None
+            row["operating_cash_flow_growth_from_period_end"] = None
             row["return_on_assets"] = None
             row["return_on_equity"] = None
             row["return_on_equity_from_period_end"] = None
+            try:
+                current_year = int(row["fiscal_year"])
+            except (KeyError, TypeError, ValueError):
+                current_year = None
+
+            for metric in ("revenue", "total_assets", "operating_cash_flow"):
+                for horizon in (3, 5):
+                    cagr_name = f"{metric}_cagr_{horizon}y"
+                    row[cagr_name] = None
+                    row[f"{cagr_name}_from_period_end"] = None
+                    row[f"{cagr_name}_to_period_end"] = None
+            if current_year is not None:
+                for metric in ("revenue", "total_assets", "operating_cash_flow"):
+                    for horizon in (3, 5):
+                        start_year = current_year - horizon
+                        window_years = list(range(start_year, current_year + 1))
+                        window = [item for year in window_years for item in by_year.get(year, [])]
+                        cagr_name = f"{metric}_cagr_{horizon}y"
+                        if len(window) != horizon + 1:
+                            continue
+                        values = [item.get(metric) for item in window]
+                        if any(value is None or value <= 0 for value in values):
+                            continue
+                        row[cagr_name] = (values[-1] / values[0]) ** (1 / horizon) - 1
+                        row[f"{cagr_name}_from_period_end"] = window[0].get("period_end")
+                        row[f"{cagr_name}_to_period_end"] = window[-1].get("period_end")
+
             if previous is not None:
-                for metric in ("revenue", "net_income"):
-                    old, current = previous.get(metric), row.get(metric)
-                    if old not in (None, 0) and current is not None:
-                        row[f"{metric}_growth"] = (current - old) / abs(old)
-                        row[f"{metric}_growth_from_period_end"] = previous.get("period_end")
+                try:
+                    consecutive_years = current_year is not None and current_year - int(previous["fiscal_year"]) == 1
+                except (KeyError, TypeError, ValueError):
+                    consecutive_years = False
+                if consecutive_years:
+                    for metric in ("revenue", "net_income"):
+                        old, current = previous.get(metric), row.get(metric)
+                        if old is not None and current is not None:
+                            if metric == "net_income":
+                                row["net_income_change_usd"] = current - old
+                                if old > 0:
+                                    row["net_income_growth"] = (current - old) / old
+                                    row["net_income_growth_from_period_end"] = previous.get("period_end")
+                            elif old > 0:
+                                row["revenue_growth"] = (current - old) / old
+                                row["revenue_growth_from_period_end"] = previous.get("period_end")
+                    for metric, output_metric in (
+                        ("total_assets", "asset_growth"),
+                        ("operating_cash_flow", "operating_cash_flow_growth"),
+                    ):
+                        old, current = previous.get(metric), row.get(metric)
+                        if old is not None and current is not None and old > 0:
+                            row[output_metric] = (current - old) / old
+                            row[f"{output_metric}_from_period_end"] = previous.get("period_end")
+
                 old_assets, current_assets = previous.get("total_assets"), row.get("total_assets")
                 income = row.get("net_income")
-                if old_assets is not None and current_assets is not None and income is not None and (old_assets + current_assets) != 0:
+                if consecutive_years and old_assets is not None and current_assets is not None and income is not None and (old_assets + current_assets) > 0:
                     row["return_on_assets"] = income / ((old_assets + current_assets) / 2)
                 prior_equity = previous.get("total_equity")
                 current_equity = row.get("total_equity")
                 prior_source = (previous.get("fact_sources") or {}).get("total_equity") or {}
                 current_source = (row.get("fact_sources") or {}).get("total_equity") or {}
-                try:
-                    consecutive_years = int(row["fiscal_year"]) - int(previous["fiscal_year"]) == 1
-                except (KeyError, TypeError, ValueError):
-                    consecutive_years = False
                 prior_tag = prior_source.get("tag")
                 current_tag = current_source.get("tag")
                 if not consecutive_years:

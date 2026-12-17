@@ -11,7 +11,7 @@ The [financial metric reference](docs/metric-reference.md) documents formulas, S
 ## Current scope
 
 - The five most recent available annual 10-K filings per issuer, using each issuer’s fiscal calendar.
-- Revenue, gross profit, net income, operating income, operating cash flow, capex, free cash flow, assets, liabilities, equity, gross, operating, net, operating-cash-flow, and free-cash-flow margins, operating-cash-flow-to-net-income, liabilities-to-assets, long-term-debt-to-equity, operating-income-to-interest coverage, current, cash, and strict quick ratios, working capital, revenue/net-income growth, and returns on average assets and equity where facts are available.
+- Revenue, gross profit, net income, operating income, operating cash flow, capex, free cash flow, assets, liabilities, equity, gross, operating, net, operating-cash-flow, and free-cash-flow margins, operating-cash-flow-to-net-income, liabilities-to-assets, long-term-debt-to-equity, operating-income-to-interest coverage, current, cash, and strict quick ratios, working capital, revenue/net-income/asset/OCF growth, three- and five-year revenue/asset/OCF CAGR when a complete series is available, and returns on average assets and equity where facts are available.
 - SEC filing links, selected XBRL tags, accession numbers, and warnings in the outputs.
 - Explicit missing values rather than filling gaps with zero.
 
@@ -48,6 +48,8 @@ write_analysis(rows, Path("output"))
 ```
 
 `analyze_companies` returns company-year dictionaries with trend metrics and validation findings. It accepts an optional configured SEC client for reuse or test injection.
+
+Three-year CAGR requires four consecutive fiscal-year observations; five-year CAGR requires six. The default five-year request therefore leaves five-year CAGR unavailable. Use `--years 6` or more when that metric is needed. Growth and CAGR stay null when their baseline or any required annual observation is missing or nonpositive.
 
 ## Initial validation against the dashboard
 

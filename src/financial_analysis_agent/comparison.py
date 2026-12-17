@@ -32,6 +32,15 @@ COMPARISON_METRICS = (
     "operating_cash_flow_to_net_income",
     "revenue_growth",
     "net_income_growth",
+    "net_income_change_usd",
+    "asset_growth",
+    "operating_cash_flow_growth",
+    "revenue_cagr_3y",
+    "revenue_cagr_5y",
+    "total_assets_cagr_3y",
+    "total_assets_cagr_5y",
+    "operating_cash_flow_cagr_3y",
+    "operating_cash_flow_cagr_5y",
     "return_on_assets",
     "return_on_equity",
 )
@@ -114,7 +123,30 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
                     "growth_reference_period_end": {
                         "revenue_growth": row.get("revenue_growth_from_period_end"),
                         "net_income_growth": row.get("net_income_growth_from_period_end"),
+                        "asset_growth": row.get("asset_growth_from_period_end"),
+                        "operating_cash_flow_growth": row.get("operating_cash_flow_growth_from_period_end"),
                         "return_on_equity": row.get("return_on_equity_from_period_end"),
+                    },
+                    "growth_reference_periods": {
+                        metric: {
+                            "from_period_end": row.get(f"{metric}_from_period_end"),
+                            "to_period_end": row.get("period_end"),
+                        }
+                        for metric in (
+                            "revenue_growth", "net_income_growth", "asset_growth",
+                            "operating_cash_flow_growth", "return_on_equity",
+                        )
+                    },
+                    "cagr_reference_periods": {
+                        metric: {
+                            "from_period_end": row.get(f"{metric}_from_period_end"),
+                            "to_period_end": row.get(f"{metric}_to_period_end"),
+                        }
+                        for metric in (
+                            "revenue_cagr_3y", "revenue_cagr_5y", "total_assets_cagr_3y",
+                            "total_assets_cagr_5y", "operating_cash_flow_cagr_3y",
+                            "operating_cash_flow_cagr_5y",
+                        )
                     },
                     "warnings": list(row.get("warnings") or []),
                 }
@@ -185,6 +217,15 @@ def build_comparison_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "operating_cash_flow_to_net_income": "decimal ratio",
             "revenue_growth": "decimal ratio versus previous available filing",
             "net_income_growth": "decimal ratio versus previous available filing",
+            "net_income_change_usd": "USD absolute change versus previous consecutive fiscal year",
+            "asset_growth": "decimal ratio versus previous consecutive fiscal year",
+            "operating_cash_flow_growth": "decimal ratio versus previous consecutive fiscal year",
+            "revenue_cagr_3y": "annualized decimal ratio over three consecutive fiscal years",
+            "revenue_cagr_5y": "annualized decimal ratio over five consecutive fiscal years",
+            "total_assets_cagr_3y": "annualized decimal ratio over three consecutive fiscal years",
+            "total_assets_cagr_5y": "annualized decimal ratio over five consecutive fiscal years",
+            "operating_cash_flow_cagr_3y": "annualized decimal ratio over three consecutive fiscal years",
+            "operating_cash_flow_cagr_5y": "annualized decimal ratio over five consecutive fiscal years",
             "return_on_assets": "decimal ratio using average assets",
             "return_on_equity": "decimal ratio using average equity",
         },
