@@ -230,7 +230,7 @@ The six-company run is a useful regression check, but it does not replace a chec
 - **2026-12-17:** final local verification passed 37 tests, including the cache-backed dashboard match, a 36-row analysis with zero validation findings, the package wheel build, and the skill runner. GitHub Actions passed on Python 3.10–3.14 for commit `351f042`.
 - **2026-12-17:** expanded ambiguous-fact warnings to report tag, accession, unit, period, and conflicting candidate values; added assertions for those details.
 - **Open:** gross profit is unavailable for Amazon and Walmart in the cached Company Facts selection; check issuer filings and concept maps before treating the metric as generally supported.
-- **Open:** re-run local tests and hosted CI after the detailed ambiguous-fact warning update.
+- **2026-12-17:** verified the detailed ambiguous-fact warning locally with all 37 tests passing; GitHub Actions passed on Python 3.10–3.14 for commit `8619215`.
 - **Open:** a live Responses API smoke test needs an OpenAI key in the local environment and the user to accept any associated usage charges.
 - **Open:** Agensi publication requires creator sign-in, user review, submission, and platform approval.
 - **Open:** the repository has no declared distribution license. Choose and document one before asking marketplace buyers to install or redistribute the engine.
